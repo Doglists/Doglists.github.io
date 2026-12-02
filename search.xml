@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <search>
   <entry>
+    <title>Hello World</title>
+    <url>/2026/02/22/Hello_World/</url>
+    <content><![CDATA[<p>Welcome to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a> for more info. If you get any problems when using Hexo, you can find the answer in <a href="https://hexo.io/docs/troubleshooting.html">troubleshooting</a> or you can ask me on <a href="https://github.com/hexojs/hexo/issues">GitHub</a>.</p>
+<h1 id="Hello-World-Hello-Doglists"><a href="#Hello-World-Hello-Doglists" class="headerlink" title="Hello World!Hello Doglists!"></a>Hello World!Hello Doglists!</h1>]]></content>
+  </entry>
+  <entry>
     <title>Kali Linux 虚拟机安装避坑指南</title>
     <url>/2026/03/23/Kali-Linux/</url>
     <content><![CDATA[<p align="right">千篇一律的「下一步」教程看腻了？这篇让你少走三年弯路。</p>
@@ -134,185 +140,9 @@
       </tags>
   </entry>
   <entry>
-    <title>Quartus Prime 16.0 界面汉化实践</title>
-    <url>/2026/11/28/Quartus-16-Hanhua/</url>
-    <content><![CDATA[<p align="right">工欲善其事，必先利其器。 —— 《论语·卫灵公》</p>
-
-<p><strong>当前版本 v1.0</strong> · <a href="#versions">查看历史版本 ↓</a></p>
-
-<span id="more"></span>
-
-<h2 id="为什么要汉化-Quartus"><a href="#为什么要汉化-Quartus" class="headerlink" title="为什么要汉化 Quartus"></a>为什么要汉化 Quartus</h2><p>Quartus Prime 是 FPGA 开发绕不开的工具，但它的界面只有英文。课程实验里，同学最常问的不是时序约束怎么写，而是「Compile Design 是哪一项」「Fitter 是干什么的」。菜单能靠位置记住，对话框里的按钮和提示就不行了。</p>
-<p>官方没有中文语言包，网上流传的汉化版本大多年代久远、只覆盖菜单栏，而且改的是原始安装文件，出问题很难还原。于是就有了这个项目：<strong>不改动任何原始安装文件，用一个代理 DLL 在运行时替换界面文本，卸载即完全复原</strong>。</p>
-<p>当前版本基于 Quartus Prime Standard Edition 16.0.0.211（x64），词库 1612 条、19 个文本上下文。</p>
-<h2 id="不能改原文件，那就换一种加载方式"><a href="#不能改原文件，那就换一种加载方式" class="headerlink" title="不能改原文件，那就换一种加载方式"></a>不能改原文件，那就换一种加载方式</h2><p>Windows 加载 DLL 时有一个固定顺序：<strong>程序所在目录优先于系统目录</strong>。也就是说，只要在 <code>bin64</code> 里放一个同名的 <code>winmm.dll</code>，程序就会加载我们的版本，而不是 <code>C:\Windows\System32</code> 下的那个。</p>
-<p><code>winmm.dll</code> 这个选择不是随意定的。它是多媒体相关的系统库，几乎所有带界面的 Windows 程序都会间接加载它；而 Quartus 基于 Qt4，启动时必然经过它。把代理放在这个位置，命中率最高、侵入性最小。</p>
-<p>代理本身只做三件事：</p>
-<ol>
-<li>启动时把系统真正的 <code>winmm.dll</code> 加载进来，把自己收到的每一个导出函数转发过去——<strong>功能上完全透明</strong>；</li>
-<li>顺手确认宿主是 <code>quartus.exe</code>，是就继续，不是就立刻退化成纯转发；</li>
-<li>等 Qt4 的模块加载完成，在它的若干文本入口上下钩子。</li>
-</ol>
-<p>第 2 步很重要：这个 DLL 一旦放进目录，所有从这个目录启动的程序都会加载它。加一道宿主校验，才能保证它只对 Quartus 生效。</p>
-<h2 id="实现原理"><a href="#实现原理" class="headerlink" title="实现原理"></a>实现原理</h2><h3 id="一、把文本拦截在“设置”这一层"><a href="#一、把文本拦截在“设置”这一层" class="headerlink" title="一、把文本拦截在“设置”这一层"></a>一、把文本拦截在“设置”这一层</h3><p>Qt4 的界面文本最终都会经过少数几个入口，比如：</p>
-<figure class="highlight cpp"><table><tr><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">QAction::setText</span><span class="params">(<span class="type">const</span> QString &amp;text)</span></span>;</span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">QLabel::setText</span><span class="params">(<span class="type">const</span> QString &amp;text)</span></span>;</span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">QPushButton::setText</span><span class="params">(<span class="type">const</span> QString &amp;text)</span></span>;</span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">QTreeWidgetItem::setText</span><span class="params">(<span class="type">int</span> column, <span class="type">const</span> QString &amp;text)</span></span>;</span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">QTabBar::setTabText</span><span class="params">(<span class="type">int</span> index, <span class="type">const</span> QString &amp;text)</span></span>;</span><br></pre></td></tr></table></figure>
-
-<p>这些函数在 <code>QtGui4.dll</code> 里都有稳定的导出符号，用 MinHook 在函数入口写一个跳转即可接管。钩子里读出原始 <code>QString</code>，转成 UTF-8 去查词典，命中就构造一个中文 <code>QString</code> 传给原函数，没命中就原样放行。</p>
-<p>全程只改内存里的显示字符串，<strong>不碰磁盘上的任何可执行文件</strong>，也不写注册表。删掉那个 DLL，一切回到原样。</p>
-<h3 id="二、词典是一张纯文本表"><a href="#二、词典是一张纯文本表" class="headerlink" title="二、词典是一张纯文本表"></a>二、词典是一张纯文本表</h3><p>词条表就是三列 TSV，改词条不需要重新编译，甚至可以直接在 <code>bin64</code> 下放一份覆盖用：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">SINK@QACTION_SETTEXT    打开工程(O)...    打开工程(O)...</span><br><span class="line">SINK@QLABEL_SETTEXT     Device family     器件系列</span><br><span class="line">SINK@QMENU_SETTITLE     帮助              帮助</span><br></pre></td></tr></table></figure>
-
-<p>第一列是「上下文」——同一个英文单词在不同控件里可能译法不同，用上下文区分；第二列是原文；第三列是译文。加载时一次性读进内存，建成开放寻址哈希表，之后只读，多线程安全。</p>
-<p>发布版把这张表编进 DLL 内部，所以对外只有一个文件；需要微调时，在 <code>bin64</code> 放一份 <code>q16_i18n_dict.tsv</code> 就会优先使用它。</p>
-<h3 id="三、有些词条必须白名单放行"><a href="#三、有些词条必须白名单放行" class="headerlink" title="三、有些词条必须白名单放行"></a>三、有些词条必须白名单放行</h3><p>这里踩过最大的坑：<strong>树和列表里的条目不能随便翻</strong>。</p>
-<p>最初把「文件 → 新建」对话框里的 <code>Verilog HDL File</code> 也翻了，结果对话框照常关闭，却一个文件都不建，也不报错。抓了调用栈才看清楚原因：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">sys_mdb.dll+0xda09    ← 读取条目文本</span><br><span class="line">SYS_QGQ.dll / SYS_QUI.dll / QtGui4.dll</span><br></pre></td></tr></table></figure>
-
-<p><code>sys_mdb.dll</code> 是 Quartus 的文件类型库，它在确认时把条目的<strong>显示文本</strong>取出来，去查一张英文名索引。名字变成中文，索引查不到，于是什么都不做；某些分支还会直接解引用空结果，弹出「Quartus Prime software quit unexpectedly」。</p>
-<p>结论很明确：<strong>显示文本同时承担了“给人看”和“给程序认”两个职责</strong>。只要这两者共用一份数据，这类条目就只能保持英文。</p>
-<p>于是加了一个按词条放行的白名单 <code>SINK@ITEM_SAFE</code>，只放开确认不参与匹配的标签——比如 Tasks 面板的流程行和表头：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">SINK@ITEM_SAFE    Compile Design    编译设计</span><br><span class="line">SINK@ITEM_SAFE    Task              任务</span><br></pre></td></tr></table></figure>
-
-<p>文件类型名永远不在其中，所以「新建」路径不受影响。</p>
-<h3 id="四、起始页是个例外"><a href="#四、起始页是个例外" class="headerlink" title="四、起始页是个例外"></a>四、起始页是个例外</h3><p>Quartus 的起始页不是编译进二进制的资源，而是磁盘上一个 4 KB 的 HTML：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;Quartus&gt;\common\htdocs\sscq_home.html</span><br></pre></td></tr></table></figure>
-
-<p>这意味着它是<strong>唯一可以直接改源码</strong>的地方。把 <code>&lt;body&gt;</code> 里的文本节点替换成中文，DOM 结构和 class 名原样保留（按钮绑定靠 class），界面就变了：</p>
-<blockquote>
-<p>最近工程 &#x2F; 新建工程向导 &#x2F; 打开工程 &#x2F; 文档 &#x2F; 培训 &#x2F; 技术支持 &#x2F; 新特性 &#x2F; 通知</p>
-</blockquote>
-<p>因为改的是原始文件，安装时会先把它备份成 <code>sscq_home.html.q16orig</code>，卸载时再用备份还原。</p>
-<h2 id="实际效果"><a href="#实际效果" class="headerlink" title="实际效果"></a>实际效果</h2><table>
-<thead>
-<tr>
-<th>位置</th>
-<th>状态</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>主菜单与全部下拉项</td>
-<td>中文</td>
-</tr>
-<tr>
-<td>窗口标题、对话框标题与按钮</td>
-<td>中文</td>
-</tr>
-<tr>
-<td>静态标签、标签页、工具窗口标题</td>
-<td>中文</td>
-</tr>
-<tr>
-<td>Tasks 流程面板（含表头）</td>
-<td>中文</td>
-</tr>
-<tr>
-<td>起始页（磁贴与复选框）</td>
-<td>中文</td>
-</tr>
-<tr>
-<td>编译报告目录树、Hierarchy 表头</td>
-<td>中文</td>
-</tr>
-<tr>
-<td>文件类型列表、Options 分类、器件列表</td>
-<td><strong>英文（有意保留）</strong></td>
-</tr>
-<tr>
-<td>状态栏右侧的文件类型名</td>
-<td><strong>英文（自绘控件）</strong></td>
-</tr>
-</tbody></table>
-<h2 id="汉化局限性"><a href="#汉化局限性" class="headerlink" title="汉化局限性"></a>汉化局限性</h2><p>这一节是重点，因为它的边界比覆盖范围更值得说明。</p>
-<h3 id="1-树与列表条目无法汉化"><a href="#1-树与列表条目无法汉化" class="headerlink" title="1. 树与列表条目无法汉化"></a>1. 树与列表条目无法汉化</h3><p>不是没做，是做了会坏。前面已经说明：程序拿显示文本去查英文索引，中文名查不到就不执行。更糟的是它会<strong>静默失败</strong>——对话框正常关闭，什么也没发生，用户只会以为软件卡了。</p>
-<p>也试过两条绕路，都失败了：</p>
-<ul>
-<li><strong>影子文本</strong>：原文存进自定义 role，显示层放中文，让 <code>text()</code> 返回英文。对话框确实变成了完整中文，但「确定」仍然不建文件——诊断显示绝大部分读取根本不走 <code>text()</code>，而是直接读 <code>data(DisplayRole)</code>。</li>
-<li><strong>确认前还原</strong>：在 <code>QDialog::accept()</code> 里先换回英文再让宿主读取。结果对话框根本没关，说明失败发生在更早的「激活条目」阶段，走不到 accept。</li>
-</ul>
-<p>真要解决，只能改 <code>sys_mdb.dll</code> 里的名字表，那是二进制打补丁——不可维护、不可回退，杀毒软件必报，不做。</p>
-<h3 id="2-状态栏的文件类型名"><a href="#2-状态栏的文件类型名" class="headerlink" title="2. 状态栏的文件类型名"></a>2. 状态栏的文件类型名</h3><p>那个位置是自绘控件，直接把字符串画到像素上，既没有 <code>setText</code> 可以拦，也没有可拦截的绘制重载。同类还有 Tasks 顶部的流程下拉（按文本排序与选中）。</p>
-<h3 id="3-版本绑定"><a href="#3-版本绑定" class="headerlink" title="3. 版本绑定"></a>3. 版本绑定</h3><p>只在 16.0 x64 上实测通过。15.x &#x2F; 17.x &#x2F; 18.x 未验证：钩子按导出符号名解析，理论上兼容 Qt4 时代的版本，但函数签名可能不同，<strong>不保证可用</strong>。装错版本不会损坏安装，删掉 DLL 即可恢复。</p>
-<p>另外只对 <code>bin64</code>（64 位）生效，<code>bin</code> 目录（32 位）不适用。</p>
-<h3 id="4-本质是运行时替换，不是官方本地化"><a href="#4-本质是运行时替换，不是官方本地化" class="headerlink" title="4. 本质是运行时替换，不是官方本地化"></a>4. 本质是运行时替换，不是官方本地化</h3><p>没有语言切换菜单，没有翻译记忆，也没有官方术语表支撑。词条是按实际界面逐条整理的，专业术语的译法（比如 Fitter 译作「布局布线」、Assembler 译作「汇编器」）以常见教材习惯为准，未必与官方中文文档完全一致。</p>
-<h2 id="安装与回退"><a href="#安装与回退" class="headerlink" title="安装与回退"></a>安装与回退</h2><p>分发包解压后有六个文件：两份说明、一键安装、一键卸载、DLL 本体、效果截图。</p>
-<p>安装器会读系统卸载信息里的 <code>InstallLocation</code> 自动列出本机装过的 Quartus，选中即装；绿色版检测不到时，手动选 <code>bin64</code> 目录即可：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 图形界面：双击 3-一键安装.exe</span></span><br><span class="line"><span class="comment"># 命令行：静默安装到指定目录</span></span><br><span class="line"><span class="string">&quot;3-一键安装.exe&quot;</span> <span class="string">&quot;C:\altera\16.0\quartus\bin64&quot;</span> /q</span><br></pre></td></tr></table></figure>
-
-<p>回退同样简单：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 一键卸载（会自动还原起始页）</span></span><br><span class="line"><span class="string">&quot;4-一键卸载.exe&quot;</span> <span class="string">&quot;C:\altera\16.0\quartus\bin64&quot;</span> /q</span><br><span class="line"></span><br><span class="line"><span class="comment"># 或者直接删掉这一个文件</span></span><br><span class="line">del <span class="string">&quot;C:\altera\16.0\quartus\bin64\winmm.dll&quot;</span></span><br></pre></td></tr></table></figure>
-
-<p>卸载器只处理四个属于本补丁的文件，并且会先检查 DLL 内部标识串——不是本补丁生成的文件不会删，避免误伤。</p>
-<h2 id="仅供学习"><a href="#仅供学习" class="headerlink" title="仅供学习"></a>仅供学习</h2><p>本项目<strong>仅供个人学习与课程实验使用</strong>，不用于任何商业用途。</p>
-<ul>
-<li>不修改、不重新分发 Altera &#x2F; Intel 的任何二进制文件（起始页 HTML 的修改会在卸载时还原）；</li>
-<li>不绕过授权、不包含任何许可文件、不联网；</li>
-<li>所有词条为手工整理，与官方无关联，也不代表官方译法。</li>
-</ul>
-<p>如果你所在的环境需要长期中文界面，建议向官方反馈本地化需求，而不是依赖第三方补丁。</p>
-<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>这次汉化最值得记录的不是「翻了多少词条」，而是<strong>边界在哪里、为什么在那里</strong>。</p>
-<p>一开始我以为难点在覆盖率，后来发现真正的难点是：界面文本在 Qt4 里同时是「显示」和「身份」。凡是程序需要靠名字识别的条目，翻译就等于改协议——看起来能用，实际会把功能打断，而且是静默打断。</p>
-<p>所以最终的做法是分三层：能安全替换的直接替换；确认只做展示的走白名单；会参与匹配的一律保留英文，只在文档里说清楚为什么。</p>
-<p>至于那个「新建」对话框，它现在仍然是英文的。我把两次失败的尝试和调用栈都留在了记录里——不是为了证明做不到，而是下次有人想再试的时候，不用从零开始。</p>
-<p><a id="versions"></a></p>
-<div class="version-history"><div class="vh-title">版本历史</div><table><thead><tr><th>版本</th><th>日期</th><th>内容</th></tr></thead><tbody><tr><td><a href="/2026/12/02/Quartus-Hanhua-Update/">v1.2</a></td><td>2026-12-02</td><td>报错助手、工程跟随与界面精简</td></tr><tr><td><a href="/2026/11/30/Quartus-Hanhua-v1.1/">v1.1</a></td><td>2026-11-30</td><td>首次加入报错助手与错误码中文</td></tr><tr class="vh-cur"><td><strong>v1.0</strong> <span class="vh-now">当前</span></td><td>2026-11-28</td><td>首个公开版本：界面汉化 + 起始页</td></tr></tbody></table></div><style>.version-history{margin:1.4rem 0;border:1px solid var(--brd,#e3e7ec);border-radius:8px;overflow:hidden}.version-history .vh-title{padding:.55rem .9rem;font-weight:600;font-size:.92rem;background:rgba(127,127,127,.08);border-bottom:1px solid var(--brd,#e3e7ec)}.version-history table{width:100%;margin:0;border:0;font-size:.9rem}.version-history th,.version-history td{padding:.45rem .9rem;border:0;border-bottom:1px solid rgba(127,127,127,.12);text-align:left}.version-history tr:last-child td{border-bottom:0}.version-history .vh-cur{background:rgba(127,127,127,.05)}.version-history .vh-now{margin-left:.4rem;padding:0 .35rem;border-radius:4px;font-size:.75rem;border:1px solid currentColor;opacity:.75}</style>
-]]></content>
-      <tags>
-        <tag>工具使用</tag>
-        <tag>逆向工程</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>Hello World</title>
-    <url>/2026/02/22/Hello_World/</url>
-    <content><![CDATA[<p>Welcome to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a> for more info. If you get any problems when using Hexo, you can find the answer in <a href="https://hexo.io/docs/troubleshooting.html">troubleshooting</a> or you can ask me on <a href="https://github.com/hexojs/hexo/issues">GitHub</a>.</p>
-<h1 id="Hello-World-Hello-Doglists"><a href="#Hello-World-Hello-Doglists" class="headerlink" title="Hello World!Hello Doglists!"></a>Hello World!Hello Doglists!</h1>]]></content>
-  </entry>
-  <entry>
-    <title>Quartus 汉化补丁 v1.1：把报错也翻译了</title>
-    <url>/2026/11/30/Quartus-Hanhua-v1.1/</url>
-    <content><![CDATA[<p align="right">界面看懂了，报错还是看不懂。</p>
-
-<p><strong>当前版本 v1.1</strong> · <a href="#versions">查看历史版本 ↓</a></p>
-
-<span id="more"></span>
-
-<p>上一篇解决的是“菜单在哪”，这一篇解决“它在说什么”。</p>
-<h2 id="起因"><a href="#起因" class="headerlink" title="起因"></a>起因</h2><p>同学问得最多的不是时序约束怎么写，而是编译失败之后那一屏红字该怎么读。<code>Error (12006)</code> 后面跟三行英文，最后还要你去官网知识库搜编号——对刚上手的人来说，这一步比写代码难。</p>
-<h2 id="做了什么"><a href="#做了什么" class="headerlink" title="做了什么"></a>做了什么</h2><p><strong>一、报错助手（外部只读）</strong></p>
-<p>先说结论：<strong>没有做进界面里</strong>。</p>
-<p>第一版是给消息行挂中文悬停提示，编译时 Quartus 直接崩了：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">出错模块: MSVCR120.dll</span><br><span class="line">异常代码: 0xc0000409   ← 栈缓冲区溢出</span><br></pre></td></tr></table></figure>
-
-<p>原因是 <code>setToolTip()</code> 内部要走 <code>setData</code> → 触发 <code>dataChanged</code> → 视图重绘，而编译时消息是成百上千条连续写入的，重绘被放大成风暴。</p>
-<p>改成外部进程读报告文件，就没有这个问题：它崩了不影响 Quartus，Quartus 崩了也不关它的事。</p>
-<p><strong>二、错误码词表</strong></p>
-<p>报文索引在 <code>&lt;Quartus&gt;\common\misc\msg_index.xml</code>，14,916 条，每条含编号、内部名称、英文模板和所属模块。</p>
-<p>第一版挑出 58 条最常见的写成中文，每条给「一句话解释 + 常见原因 + 处理建议」。不是逐字直译，比如 <code>12006</code> 不会写成“确保所需的用户库路径被正确指定”，而是“先看文件加没加进工程”。</p>
-<p><strong>三、离线速查页</strong></p>
-<p>剩下的 14,858 条没有中文，但都可以按编号检索。做成一个单页应用，双击即用，不需要联网。</p>
-<h2 id="当时的局限"><a href="#当时的局限" class="headerlink" title="当时的局限"></a>当时的局限</h2><ul>
-<li>助手要手动打开，用完得自己关。</li>
-<li>打开工程就会列出上一次编译的旧结果，容易误导。</li>
-<li>编译过程中看不到变化，报告写完才更新。</li>
-</ul>
-<p>这些在 v1.2 里都改掉了。</p>
-<h2 id="下一步"><a href="#下一步" class="headerlink" title="下一步"></a>下一步</h2><p>词表只有 58 条，肯定不够。所以加了个机制：遇到词表外的错误码就记到清单里，攒一批再补。这样词表是跟着实际使用长的，而不是凭感觉猜。</p>
-<p><a id="versions"></a></p>
-<div class="version-history"><div class="vh-title">版本历史</div><table><thead><tr><th>版本</th><th>日期</th><th>内容</th></tr></thead><tbody><tr><td><a href="/2026/12/02/Quartus-Hanhua-Update/">v1.2</a></td><td>2026-12-02</td><td>报错助手、工程跟随与界面精简</td></tr><tr class="vh-cur"><td><strong>v1.1</strong> <span class="vh-now">当前</span></td><td>2026-11-30</td><td>首次加入报错助手与错误码中文</td></tr><tr><td><a href="/2026/11/28/Quartus-16-Hanhua/">v1.0</a></td><td>2026-11-28</td><td>首个公开版本：界面汉化 + 起始页</td></tr></tbody></table></div><style>.version-history{margin:1.4rem 0;border:1px solid var(--brd,#e3e7ec);border-radius:8px;overflow:hidden}.version-history .vh-title{padding:.55rem .9rem;font-weight:600;font-size:.92rem;background:rgba(127,127,127,.08);border-bottom:1px solid var(--brd,#e3e7ec)}.version-history table{width:100%;margin:0;border:0;font-size:.9rem}.version-history th,.version-history td{padding:.45rem .9rem;border:0;border-bottom:1px solid rgba(127,127,127,.12);text-align:left}.version-history tr:last-child td{border-bottom:0}.version-history .vh-cur{background:rgba(127,127,127,.05)}.version-history .vh-now{margin-left:.4rem;padding:0 .35rem;border-radius:4px;font-size:.75rem;border:1px solid currentColor;opacity:.75}</style>
-]]></content>
-      <tags>
-        <tag>工具使用</tag>
-        <tag>逆向工程</tag>
-      </tags>
-  </entry>
-  <entry>
     <title>Quartus 汉化补丁更新：报错助手与工程跟随</title>
     <url>/2026/12/02/Quartus-Hanhua-Update/</url>
     <content><![CDATA[<p align="right">把错误翻译成能看懂的话，比把菜单翻译成中文更难。</p>
-
-<p><strong>当前版本 v1.2</strong> · <a href="#versions">查看历史版本 ↓</a></p>
-
-<span id="more"></span>
 
 <p><sub>版本号指补丁本身，与 Quartus 版本无关。</sub></p>
 <p>上一篇写的是界面汉化的原理和边界——哪些能翻、哪些一翻就坏。<br>这次更新换个方向：<strong>界面之外，编译报错怎么办。</strong></p>
@@ -390,8 +220,6 @@
 <p>安装、回退的完整步骤在包内的两份说明里；这篇不再重复。<br>历史版本的变更见文末「版本历史」。</p>
 <h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>这次更新最花时间的不是写代码，是<strong>判断哪些东西不该做</strong>：悬停提示不该做进界面，<code>text()</code> 不该常驻，条目文本不该翻译。</p>
 <p>工具的价值不在于它能改多少，而在于改完之后，你还敢不敢用它跑一次正式的编译。</p>
-<p><a id="versions"></a></p>
-<div class="version-history"><div class="vh-title">版本历史</div><table><thead><tr><th>版本</th><th>日期</th><th>内容</th></tr></thead><tbody><tr class="vh-cur"><td><strong>v1.2</strong> <span class="vh-now">当前</span></td><td>2026-12-02</td><td>报错助手、工程跟随与界面精简</td></tr><tr><td><a href="/2026/11/30/Quartus-Hanhua-v1.1/">v1.1</a></td><td>2026-11-30</td><td>首次加入报错助手与错误码中文</td></tr><tr><td><a href="/2026/11/28/Quartus-16-Hanhua/">v1.0</a></td><td>2026-11-28</td><td>首个公开版本：界面汉化 + 起始页</td></tr></tbody></table></div><style>.version-history{margin:1.4rem 0;border:1px solid var(--brd,#e3e7ec);border-radius:8px;overflow:hidden}.version-history .vh-title{padding:.55rem .9rem;font-weight:600;font-size:.92rem;background:rgba(127,127,127,.08);border-bottom:1px solid var(--brd,#e3e7ec)}.version-history table{width:100%;margin:0;border:0;font-size:.9rem}.version-history th,.version-history td{padding:.45rem .9rem;border:0;border-bottom:1px solid rgba(127,127,127,.12);text-align:left}.version-history tr:last-child td{border-bottom:0}.version-history .vh-cur{background:rgba(127,127,127,.05)}.version-history .vh-now{margin-left:.4rem;padding:0 .35rem;border-radius:4px;font-size:.75rem;border:1px solid currentColor;opacity:.75}</style>
 ]]></content>
       <tags>
         <tag>工具使用</tag>
@@ -403,204 +231,6 @@
     <url>/2026/02/27/ReadMe/</url>
     <content><![CDATA[<p>这是Doglists,一名网安专业的CTF业余新手爱好者(菜的一批)，我在同学<a href="https://frozenyears.github.io/">FrozenYears</a>的帮助下搭建了这个博客,会 （<strong><del>懒</del></strong>） 不定期地更新一些CTF解题过程。请多多指教！</p>
 ]]></content>
-  </entry>
-  <entry>
-    <title>WinHex 十六进制编辑器完全指南</title>
-    <url>/2026/03/07/Winhex/</url>
-    <content><![CDATA[<p align="right">代码跑起来我们再聊。 —— Ward Cunningham</p>
-
-<h2 id="什么是-WinHex"><a href="#什么是-WinHex" class="headerlink" title="什么是 WinHex"></a>什么是 WinHex</h2><p>在网络安全领域，WinHex 是进行逆向分析、破解软件保护的有力工具。对于数据恢复工程师，它是救回丢失数据的必备利器。对于取证调查人员，WinHex 则是分析磁盘镜像、提取关键证据的核心工具。</p>
-<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>WinHex 是一款 Windows 平台专属的商业软件，由德国开发者 Stefan Fleischmann 开发，自1994年首次发布以来，已成为业界最受欢迎的十六进制编辑工具之一。在安装之前，需要确保系统满足基本要求。</p>
-<p>WinHex 支持 Windows XP 及以上版本（32位&#x2F;64位），建议使用 Windows 10 或更高版本以获得最佳兼容性。运行 WinHex 需要约 50MB 硬盘空间，部分功能需要管理员权限。</p>
-<h3 id="获取与安装"><a href="#获取与安装" class="headerlink" title="获取与安装"></a>获取与安装</h3><p>访问 <a href="https://www.winhex.com/">WinHex 官方网站</a>下载试用版或购买正式版。试用版功能完整但仅供个人学习使用，商业使用需购买授权。</p>
-<p>下载完成后，运行安装程序。安装过程简单直观，只需按照向导提示完成即可。安装完成后，从开始菜单或桌面快捷方式启动 WinHex。</p>
-<p>部分高级功能（如磁盘编辑、RAM 编辑）需要以管理员身份运行。右键单击 WinHex 快捷方式，选择”以管理员身份运行”即可。</p>
-<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><h3 id="界面布局"><a href="#界面布局" class="headerlink" title="界面布局"></a>界面布局</h3><p>WinHex 的主界面设计简洁高效，采用了经典的三栏布局结构。</p>
-<p>最上方是菜单栏和工具栏，提供文件操作、编辑功能、搜索功能等快捷入口。工具栏下方是地址栏，显示当前编辑位置的偏移量。</p>
-<p>主内容区同样采用三栏显示。左侧是偏移量栏，显示每个数据行的起始位置。中间是十六进制数据栏，以十六进制格式展示文件内容，每行显示16个字节。右侧是 ASCII 文本栏，显示对应的可读字符，非可打印字符用点号代替。</p>
-<p>这种布局让用户可以同时查看数据的十六进制表示和对应的 ASCII 形式，便于理解和定位特定内容。</p>
-<h3 id="十六进制编辑"><a href="#十六进制编辑" class="headerlink" title="十六进制编辑"></a>十六进制编辑</h3><p>WinHex 提供了强大的十六进制编辑能力，用户可以直接修改任意字节的数据。</p>
-<p>在十六进制面板中，单击任意字节即可进入编辑模式，输入新的十六进制值。ASCII 面板支持直接输入文本内容，WinHex 会自动转换为对应的十六进制值。</p>
-<p>编辑过程中，WinHex 支持无限次数的撤销和重做（Ctrl+Z 撤销，Ctrl+Y 重做），确保操作的安全性。修改后的内容会以不同颜色高亮显示，便于识别哪些字节被改动。</p>
-<p>用户可以设置编辑模式为覆盖模式或插入模式。覆盖模式会替换现有数据，插入模式会在当前位置插入新数据而保留原有内容。</p>
-<h3 id="磁盘与分区编辑"><a href="#磁盘与分区编辑" class="headerlink" title="磁盘与分区编辑"></a>磁盘与分区编辑</h3><p>WinHex 最强大的功能之一是直接访问磁盘底层数据，这使其成为专业用户不可或缺的工具。</p>
-<p>物理磁盘编辑允许用户直接读取和修改整个硬盘的原始数据，包括主引导记录（MBR）、分区表、引导扇区等关键区域。这一功能需要管理员权限，且操作风险极高，务必谨慎。</p>
-<p>逻辑分区编辑可以针对特定分区进行操作，查看和修改该分区的扇区数据。对于修复分区表错误、恢复误删除的分区等场景尤为有用。</p>
-<p>RAM 编辑是 WinHex 的进阶功能，允许用户查看和修改正在运行的程序内存数据。这一功能需要管理员权限，可用于调试运行中的程序、查找内存中的敏感数据等场景。</p>
-<p>磁盘镜像功能可以创建磁盘的位到位（bit-by-bit）镜像文件，完整保留磁盘的所有数据，包括已删除文件的残留数据，这对于取证分析尤为重要。</p>
-<h3 id="数据恢复"><a href="#数据恢复" class="headerlink" title="数据恢复"></a>数据恢复</h3><p>WinHex 内置的数据恢复功能使其成为数据救援的有力工具。</p>
-<p>文件恢复功能可以扫描磁盘，查找已删除但未被覆盖的文件。通过分析文件签名（文件头和文件尾的特征字节），WinHex 可以重建丢失的文件。</p>
-<p>签名扫描功能允许用户定义特定的文件类型签名，让 WinHex 从磁盘空闲空间中搜索匹配的文件碎片并进行重组。这一功能对于从格式化或损坏的磁盘中恢复数据特别有效。</p>
-<p>在尝试恢复数据之前，建议先创建磁盘镜像，以免对原始数据造成进一步损坏。WinHex 的镜像功能可以完整复制磁盘的所有内容，包括已删除文件的残留数据。</p>
-<h3 id="计算机取证"><a href="#计算机取证" class="headerlink" title="计算机取证"></a>计算机取证</h3><p>WinHex 在数字取证领域应用广泛，是取证调查人员的重要工具。</p>
-<p>哈希计算功能可以计算文件和磁盘的哈希值（支持 MD5、SHA-1、SHA-256 等多种算法），用于验证数据完整性或固定证据。取证过程中，对关键证据计算哈希值是标准流程。</p>
-<p>磁盘克隆功能可以精确复制磁盘，保留所有时间戳和文件属性。克隆后的镜像可以用于分析，而不影响原始证据。</p>
-<p>空闲空间分析可以扫描磁盘的未分配空间，搜索可能被删除但尚未覆盖的数据。这些残留数据往往包含重要的取证信息。</p>
-<p>模式搜索功能可以在整个磁盘中查找特定模式的字节序列，例如特定的字符串、文件片段或恶意软件特征码。</p>
-<h3 id="模板系统"><a href="#模板系统" class="headerlink" title="模板系统"></a>模板系统</h3><p>WinHex 提供了强大的数据模板功能，可以解析特定文件格式的结构，以可视化方式显示复杂数据。</p>
-<p>内置模板覆盖了多种常见文件格式，包括 PE（Windows 可执行文件）、ELF（Linux 可执行文件）、JPEG、PNG、AVI、MP3 等。使用模板可以快速定位文件中的关键数据结构，如文件头、节表、重定位表等。</p>
-<p>用户还可以创建自定义模板，定义特定文件格式的结构。模板使用结构化描述语言，可以定义各种数据类型（字节、字、双字、字符串等）和它们在文件中的位置。</p>
-<p>模板功能大大简化了二进制数据的分析过程，使得即使不熟悉特定文件格式的用户也能快速理解文件结构。</p>
-<h3 id="脚本与自动化"><a href="#脚本与自动化" class="headerlink" title="脚本与自动化"></a>脚本与自动化</h3><p>WinHex 支持脚本编写，可以自动化重复性任务，提高工作效率。</p>
-<p>内置脚本语言提供了丰富的命令，用于文件操作、数据搜索、修改、条件判断等。通过编写脚本，用户可以批量处理文件、执行复杂的搜索操作、自动化的数据提取等。</p>
-<p>WinHex 还支持 JavaScript 脚本编写，利用 JavaScript 的灵活性实现更复杂的自动化任务。</p>
-<p>命令行版本（WinHex.exe）支持非交互式运行，可以从命令行传递参数执行特定操作。这使得 WinHex 可以集成到自动化工作流程中，实现批量处理。</p>
-<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="修复损坏的文件"><a href="#修复损坏的文件" class="headerlink" title="修复损坏的文件"></a>修复损坏的文件</h3><p>当某个文件无法正常打开时，往往是文件头部被损坏。通过 WinHex 可以进行修复：</p>
-<p>首先打开损坏的文件，观察文件头部的十六进制数据。然后找一个相同类型且正常工作的文件，对比两者的头部结构。根据正常文件的头部格式，修复损坏的字节数据。最后保存文件并尝试用正常程序打开。</p>
-<p>常见的文件头部修复包括：修复 EXE 文件的 MZ 签名、修复 JPEG 文件的 SOI 标记、修复 ZIP 文件的 PK 签名等。</p>
-<h3 id="软件逆向与破解"><a href="#软件逆向与破解" class="headerlink" title="软件逆向与破解"></a>软件逆向与破解</h3><p>WinHex 是软件逆向工程的重要工具，广泛用于软件破解和破解研究。</p>
-<p>修改程序字符串是常见操作之一。通过搜索程序中的特定字符串（如”注册成功”、”Trial”等），可以定位相关代码并进行修改，去除软件的功能限制或时间限制。</p>
-<p>修改程序中的标志位也是常用技巧。许多软件使用特定的标志字节来控制功能开启、试用期判断等，通过修改这些标志可以绕过限制。</p>
-<p>分析程序的注册验证逻辑需要一定的逆向知识，通过跟踪程序的验证流程，找到关键的跳转指令或比较操作，进行_patch_绕过验证。</p>
-<h3 id="数字取证调查"><a href="#数字取证调查" class="headerlink" title="数字取证调查"></a>数字取证调查</h3><p>取证调查中，WinHex 用于获取和分析关键证据。</p>
-<p>检查磁盘隐藏数据是取证的基本操作。分析磁盘空闲空间，搜索被删除但未覆盖的文件内容，寻找可能的敏感信息。</p>
-<p>恢复已删除文件是取证的重要环节。通过分析文件签名和磁盘结构，恢复被删除但仍有残留数据的文件。</p>
-<p>分析恶意软件行为是安全取证的高级应用。通过分析恶意软件在磁盘上的痕迹，了解其感染范围和破坏程度。</p>
-<h3 id="游戏修改"><a href="#游戏修改" class="headerlink" title="游戏修改"></a>游戏修改</h3><p>游戏修改是 WinHex 的娱乐应用领域之一。</p>
-<p>修改游戏存档是常见操作。通过分析存档文件的结构，定位金钱、经验值、等级等数值的位置，直接修改数值。</p>
-<p>内存修改是更进阶的玩法。通过 RAM 编辑功能，实时修改游戏运行时的内存数据，实现无限金钱、无敌等效果。</p>
-<h3 id="密码恢复"><a href="#密码恢复" class="headerlink" title="密码恢复"></a>密码恢复</h3><p>WinHex 可以用于分析某些类型密码的存储和验证机制。</p>
-<p>分析密码存储位置是密码恢复的第一步。通过搜索内存或文件中的密码相关字符串，定位密码的存储位置。</p>
-<p>提取遗忘密码需要了解密码的加密方式。对于某些简单加密，可以分析算法并尝试解密。</p>
-<h2 id="常用操作参考"><a href="#常用操作参考" class="headerlink" title="常用操作参考"></a>常用操作参考</h2><h3 id="快捷键"><a href="#快捷键" class="headerlink" title="快捷键"></a>快捷键</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">Ctrl+O          <span class="comment"># 打开文件</span></span><br><span class="line">Ctrl+S          <span class="comment"># 保存</span></span><br><span class="line">Ctrl+Z          <span class="comment"># 撤销</span></span><br><span class="line">Ctrl+Y          <span class="comment"># 重做</span></span><br><span class="line">Ctrl+F          <span class="comment"># 查找</span></span><br><span class="line">Ctrl+G          <span class="comment"># 跳转到指定偏移量</span></span><br><span class="line">Ctrl+C          <span class="comment"># 复制</span></span><br><span class="line">Ctrl+V          <span class="comment"># 粘贴</span></span><br><span class="line">F3              <span class="comment"># 查找下一个</span></span><br></pre></td></tr></table></figure>
-
-<h3 id="搜索功能"><a href="#搜索功能" class="headerlink" title="搜索功能"></a>搜索功能</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 搜索十六进制数据</span></span><br><span class="line">Ctrl+F，输入要搜索的十六进制值，如：4D 5A</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜索 ASCII 字符串</span></span><br><span class="line">Ctrl+F，切换到 ASCII 模式，输入要搜索的文本</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜索 Unicode 字符串  </span></span><br><span class="line">Ctrl+F，切换到 Unicode 模式，输入要搜索的中文或 Unicode 文本</span><br></pre></td></tr></table></figure>
-
-<h3 id="磁盘操作"><a href="#磁盘操作" class="headerlink" title="磁盘操作"></a>磁盘操作</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 打开物理磁盘</span></span><br><span class="line">菜单：文件 -&gt; 打开 -&gt; 选择<span class="string">&quot;磁盘&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 打开逻辑分区</span></span><br><span class="line">菜单：文件 -&gt; 打开 -&gt; 选择分区</span><br><span class="line"></span><br><span class="line"><span class="comment"># 创建磁盘镜像</span></span><br><span class="line">菜单：工具 -&gt; 创建磁盘镜像</span><br></pre></td></tr></table></figure>
-
-<h3 id="取证功能"><a href="#取证功能" class="headerlink" title="取证功能"></a>取证功能</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 计算哈希值</span></span><br><span class="line">菜单：工具 -&gt; 计算哈希值</span><br><span class="line"></span><br><span class="line"><span class="comment"># 分析空闲空间</span></span><br><span class="line">菜单：工具 -&gt; 磁盘空闲空间分析</span><br><span class="line"></span><br><span class="line"><span class="comment"># 签名扫描</span></span><br><span class="line">菜单：工具 -&gt; 根据签名搜索</span><br></pre></td></tr></table></figure>
-
-<h2 id="版本与授权"><a href="#版本与授权" class="headerlink" title="版本与授权"></a>版本与授权</h2><p>WinHex 提供多个版本以满足不同用户需求：</p>
-<table>
-<thead>
-<tr>
-<th>版本</th>
-<th>适用人群</th>
-<th>功能</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Standard</td>
-<td>普通用户</td>
-<td>基础十六进制编辑</td>
-</tr>
-<tr>
-<td>Professional</td>
-<td>专业用户</td>
-<td>完整功能、磁盘编辑</td>
-</tr>
-<tr>
-<td>Forensics</td>
-<td>取证人员</td>
-<td>专业取证功能、命令行支持</td>
-</tr>
-<tr>
-<td>X-Ways Forensics</td>
-<td>取证机构</td>
-<td>企业级取证分析平台</td>
-</tr>
-</tbody></table>
-<h2 id="替代方案"><a href="#替代方案" class="headerlink" title="替代方案"></a>替代方案</h2><p>虽然 WinHex 功能强大，但作为商业软件需要付费购买。以下是一些开源替代品：</p>
-<ul>
-<li><strong>HxD</strong>：免费开源的十六进制编辑器，支持 Windows</li>
-<li><strong>wxHexEditor</strong>：跨平台十六进制编辑器，支持 Windows、Linux、macOS</li>
-<li><strong>Ghex</strong>：Linux 平台 GNOME 十六进制编辑器</li>
-<li><strong>Disk Editor</strong>：开源磁盘编辑工具</li>
-</ul>
-<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>WinHex 是一款真正的”瑞士军刀”级工具，它的存在让技术人员能够在最底层的二进制层面理解和操作数据。虽然它的界面看起来有些复古，功能也相当专业，但正是这种专注于核心功能的设计，使其成为程序员、安全研究员、取证专家和系统管理员不可或缺的工具。</p>
-<p>学习 WinHex 的关键在于理解文件格式的底层结构。建议从简单的文件格式开始，逐步了解各种文件的头部结构。随着经验积累，你将能够快速定位和分析复杂的二进制数据，成为真正的逆向工程专家。</p>
-]]></content>
-      <tags>
-        <tag>网络安全</tag>
-        <tag>CTF</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>图片隐写工具stegsolve 深入解析</title>
-    <url>/2026/02/28/Stegsolve/</url>
-    <content><![CDATA[<h1 id="深入理解-Stegsolve：图像隐写分析利器"><a href="#深入理解-Stegsolve：图像隐写分析利器" class="headerlink" title="深入理解 Stegsolve：图像隐写分析利器"></a>深入理解 Stegsolve：图像隐写分析利器</h1><p>建议读者在本地搭建实验环境，下载一些带有隐藏数据的样本图片进行练习，逐步熟悉 Stegsolve 的各项功能。</p>
-<p align="right">一个人，只有在实践中运用能力，才能知道自己的能力。——小塞涅卡</p>
-## 什么是 Stegsolve
-
-<p>Stegsolve 是一款专为图像隐写术（Steganography）设计的分析工具，在 CTF竞赛和网络安全测试领域应用广泛。它由 Java 语言开发，是一个便携的 JAR 文件，能够运行在 Windows、Linux、macOS 等任何安装了 Java 运行时环境的系统上。</p>
-<p>隐写术是一种将秘密信息隐藏在载体介质中的技术，而图像隐写正是最常见的手段之一。攻击者可以将文本、文件甚至另一张图片嵌入到一张普通的图片中，而肉眼几乎无法察觉任何异常。Stegsolve 的核心功能就是帮助安全研究人员和 CTF 选手检测和分析这些隐藏在图像中的秘密信息。</p>
-<p>在 CTF 竞赛中，隐写类题目占据了相当大的比重。参赛者需要利用 Stegsolve 这样的工具对给定的图片进行分析，提取出被隐藏的 flag 或其他关键信息。对于安全测试人员来说，Stegsolve 同样是不可或缺的工具，可以用于检测敏感信息是否被非法嵌入到图像中。</p>
-<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>Stegsolve 是一个依赖 Java 运行的工具，因此在使用前需要确保系统中已安装 Java 运行时环境。你可以通过在终端或命令提示符中执行以下命令来检查 Java 是否已安装：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -version</span><br></pre></td></tr></table></figure>
-
-<p>如果命令返回版本号信息，说明 Java 已就绪。若未安装，可以从 <a href="https://www.oracle.com/cn/">Oracle 官网</a>或使用 <a href="https://openjdk.org/">OpenJDK</a> 等开源实现进行安装。</p>
-<h3 id="获取-Stegsolve"><a href="#获取-Stegsolve" class="headerlink" title="获取 Stegsolve"></a>获取 Stegsolve</h3><blockquote>
-<p><strong>官方地址已失效（2026-12 确认）</strong><br>原作者已关闭站点，页面原文是：<br><em>“Sadly I have now taken the site offline. There are more hacking attempts, LLM queries and bots than actual users. The code is 25 years old. Sorry.”</em><br>原来的 <code>http://www.caesum.com/handbook/Stegsolve.jar</code> 已经无法下载，不要再从那里取文件。</p>
-</blockquote>
-<p>目前可用的是下面这个镜像：</p>
-<ul>
-<li>GitHub：<a href="https://github.com/Doglists/CTF_Tools/tree/main/Stegsolve">Stegsolve</a></li>
-</ul>
-<p>下载完成后，将文件保存到任意目录即可。建议在同级目录下创建一个专门的文件夹，用于存放 Stegsolve 以及后续分析过程中可能产生的临时文件。</p>
-<h3 id="启动工具"><a href="#启动工具" class="headerlink" title="启动工具"></a>启动工具</h3><p>运行 Stegsolve 非常简单。在命令行中切换到文件所在目录，然后执行以下命令：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -jar Stegsolve.jar</span><br></pre></td></tr></table></figure>
-
-<p>启动成功后，你将看到一个图形化界面，主要包含菜单栏和图像显示区域。界面上方是菜单栏，包括 File、Analyse、Options 三个主要菜单，其中 Analyse 菜单包含了 Stegsolve 的核心分析功能。</p>
-<p>也能直接双击stegsolve.jar打开</p>
-<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><p>Stegsolve 的分析功能主要集中在 Analyse 菜单中，下面详细介绍各个功能的用途和原理。</p>
-<h3 id="File-Format（文件格式分析）"><a href="#File-Format（文件格式分析）" class="headerlink" title="File Format（文件格式分析）"></a>File Format（文件格式分析）</h3><p>File Format 功能用于查看图像文件的元数据和格式信息。当你打开一张图片后，点击 Analyse → File Format，工具会解析并显示图片的文件头信息、尺寸、颜色深度、压缩方式等详细参数。</p>
-<p>在 CTF 题目中，有时 flag 或其他秘密信息会被巧妙地嵌入到图片的文件头或元数据区域。通过 File Format 功能，你可以直观地查看这些隐藏信息，避免遗漏任何解题线索。</p>
-<h3 id="Data-Extract（数据提取）"><a href="#Data-Extract（数据提取）" class="headerlink" title="Data Extract（数据提取）"></a>Data Extract（数据提取）</h3><p>Data Extract 是 Stegsolve 最强大且使用频率最高的功能，专门用于从图像中提取被隐藏的数据。这个功能支持多种提取模式，能够应对不同类型的隐写技术。</p>
-<p>点击 Analyse → Data Extract，会弹出一个详细的配置窗口，包含以下关键选项：</p>
-<h4 id="通道选择（RGBA-Channels）"><a href="#通道选择（RGBA-Channels）" class="headerlink" title="通道选择（RGBA Channels）"></a>通道选择（RGBA Channels）</h4><p>数字图像通常由红（Red）、绿（Green）、蓝（Blue）三个颜色通道组成，必要时还包括透明度（Alpha）通道。不同通道的组合决定了图像的最终颜色。在隐写术中，秘密信息可能被隐藏在任意一个或多个通道中。</p>
-<p>Data Extract 允许你单独或组合选择要分析的通道。例如，你可以只提取红色通道的数据，或者同时提取 RGB 三个通道的组合数据。</p>
-<h4 id="位平面（Bit-Planes）"><a href="#位平面（Bit-Planes）" class="headerlink" title="位平面（Bit Planes）"></a>位平面（Bit Planes）</h4><p>计算机中的每一个像素颜色值都是由若干个比特（bits）表示的。以 8 位灰度图像为例，每个像素的值范围是 0-255，用二进制表示需要 8 个比特。这 8 个比特就构成了 8 个位平面，其中第 0 位是最低有效位（LSB，Least Significant Bit），第 7 位是最高有效位（MSB，Most Significant Bit）。</p>
-<p>Stegsolve 允许你选择提取哪个位平面的数据。在 CTF 题目中，最常见的是 LSB 隐写，即秘密信息被隐藏在最低有效位中。由于 LSB 对图像视觉效果的影响微乎其微，肉眼完全无法分辨原图和含密图的差异。</p>
-<h4 id="位顺序（Bit-Order）"><a href="#位顺序（Bit-Order）" class="headerlink" title="位顺序（Bit Order）"></a>位顺序（Bit Order）</h4><p>位顺序决定了数据在各个比特位中的存储方式。MSB模式从最高位开始读取数据，而 LSB（Least Significant Bit First）模式则从最低位开始。不同的隐写工具可能采用不同的位顺序，需要根据实际情况尝试。</p>
-<h4 id="位平面顺序（Bit-Plane-Order）"><a href="#位平面顺序（Bit-Plane-Order）" class="headerlink" title="位平面顺序（Bit Plane Order）"></a>位平面顺序（Bit Plane Order）</h4><p>对于彩色图像，位平面的排列顺序也很重要。常见的顺序包括 RGB（红-绿-蓝）、BGR（蓝-绿-红）等。如果顺序设置错误，提取出来的数据将是乱码。</p>
-<h4 id="额外字节（Extra-By）"><a href="#额外字节（Extra-By）" class="headerlink" title="额外字节（Extra By）"></a>额外字节（Extra By）</h4><p>这个选项用于处理某些特殊的隐写方式，有时数据不是从每个字节的第 0 位开始存储的，而是可能跳过若干位。Extra By 参数可以帮助你调整提取的起始位置。</p>
-<p>完成所有参数设置后，点击 Preview 可以预览提取结果，点击 Save 将数据保存到文件中。如果隐藏的是文本信息，通常可以直接在预览窗口中看到内容；如果是二进制文件，则需要保存后进一步分析。</p>
-<h3 id="Steregram-Solve（立体图案分析）"><a href="#Steregram-Solve（立体图案分析）" class="headerlink" title="Steregram Solve（立体图案分析）"></a>Steregram Solve（立体图案分析）</h3><p>Steregram Solve 功能主要用于处理一种特殊的隐写技术，即通过水平偏移来隐藏信息。这种技术的原理是将同一张图片或不同的图片以特定的水平偏移量叠加，通过视觉叠加效应呈现出隐藏的内容。</p>
-<p>在 Stegsolve 中，你可以设置不同的水平偏移值，然后实时预览叠加效果。配合 “Go to steregram solve” 按钮，还可以逐步调整偏移量直到找到隐藏内容。这个功能在处理某些特殊的 CTF 隐写题目时非常有用。</p>
-<h3 id="Frame-Browser（帧浏览器）"><a href="#Frame-Browser（帧浏览器）" class="headerlink" title="Frame Browser（帧浏览器）"></a>Frame Browser（帧浏览器）</h3><p>Frame Browser 功能专门用于分析动态图像，特别是 GIF 格式的动画图片。GIF 动画实际上是由多帧静态图像连续播放而成的，每一帧都可能包含隐藏信息。</p>
-<p>点击 Analyse → Frame Browser，Stegsolve 会将 GIF 动画分解为独立的帧并显示在界面中。你可以逐帧查看，逐一分析，不放过任何可能隐藏信息的细节。在 CTF 竞赛中，flag 或重要线索有时会被分散隐藏在动画的不同帧中。</p>
-<h3 id="Image-Combiner（图像合成）"><a href="#Image-Combiner（图像合成）" class="headerlink" title="Image Combiner（图像合成）"></a>Image Combiner（图像合成）</h3><p>Image Combiner 功能允许你对多张图片进行组合运算，从而发现隐藏信息。Stegsolve 支持多种图像组合模式：</p>
-<ul>
-<li><strong>XOR（异或）</strong>：将两张图片对应像素进行异或运算</li>
-<li><strong>ADD（加法）</strong>：将两张图片对应像素的值相加</li>
-<li><strong>SUB（减法）</strong>：将两张图片对应像素的值相减</li>
-<li><strong>AND（与）</strong>：将两张图片对应像素进行与运算</li>
-<li><strong>OR（或）</strong>：将两张图片对应像素进行或运算</li>
-</ul>
-<p>在 CTF 题目中，有时主办方会提供两张看似相同的图片，通过 Image Combiner 对它们进行运算处理，往往能揭示出隐藏的第三张图片或秘密信息。</p>
-<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="LSB-隐写数据提取"><a href="#LSB-隐写数据提取" class="headerlink" title="LSB 隐写数据提取"></a>LSB 隐写数据提取</h3><p>LSB（最低有效位）隐写是最基础也是最常见的图像隐写方式。其原理是将秘密信息的每个比特替换为图像像素值的最低位。由于改变最低一位对颜色值的影响微乎其微（对于 0-255 的颜色值，只改变 1），人眼完全无法察觉图片的变化。</p>
-<p>使用 Stegsolve 提取 LSB 隐藏数据的标准操作流程如下：</p>
-<ol>
-<li>点击 File → Open 加载目标图片</li>
-<li>点击 Analyse → Data Extract 打开数据提取窗口</li>
-<li>在通道选择区域选择 RGB</li>
-<li>位平面选择 0（即 LSB）</li>
-<li>位顺序选择 LSB First</li>
-<li>点击 Preview 查看提取结果</li>
-</ol>
-<p>如果 Preview 窗口中显示乱码或无明显内容，可以尝试切换位顺序（如改为 MSB First）或调整位平面（如尝试位平面 1 或 2）。有些隐写工具可能将数据隐藏在次低位而非最低位。</p>
-<h3 id="图像元数据分析"><a href="#图像元数据分析" class="headerlink" title="图像元数据分析"></a>图像元数据分析</h3><p>除了像素数据，图像文件中还存储着丰富的元数据信息，包括拍摄设备、拍摄时间、GPS 坐标、图像处理软件等。这些信息以 EXIF、IPTC 或 XMP 格式存储在文件头部区域。</p>
-<p>通过 File Format 功能，你可以查看图像的完整元数据。在某些 CTF 题目中，flag 会被直接嵌入到这些元数据字段中，例如图片说明（Image Description）或注释（Comment）字段。传统的隐写分析工具可能只关注像素数据而忽略元数据，因此这个功能值得重视。</p>
-<h3 id="GIF-动画帧分析"><a href="#GIF-动画帧分析" class="headerlink" title="GIF 动画帧分析"></a>GIF 动画帧分析</h3><p>GIF 动画由多个帧组成，每一帧都是一幅完整的静态图像。在 CTF 竞赛中，题目设计者可能会将完整的信息分散到多个帧中。例如，第一帧显示 “flag{“，第二帧显示 “some”，第三帧显示 “text}”，只有将所有帧组合起来才能得到完整的 flag。</p>
-<p>Frame Browser 功能让你能够系统地检查每一帧的内容。除此之外，GIF 动画中可能存在”隐藏帧”，即某些帧存在时间极短或在视觉上几乎透明，需要仔细分析才能发现。</p>
-<h3 id="多图组合分析"><a href="#多图组合分析" class="headerlink" title="多图组合分析"></a>多图组合分析</h3><p>有时 CTF 题目会提供两张看起来完全不同的图片，要求选手通过特定的组合方式揭示隐藏信息。这种题目通常会暗示使用的组合方式，例如”XOR”、”叠加”等关键词。</p>
-<p>操作步骤如下：</p>
-<ol>
-<li>点击 File → Open 加载第一张图片</li>
-<li>点击 Analyse → Image Combiner</li>
-<li>在弹出的窗口中点击第二张图片的浏览按钮，加载第二张图片</li>
-<li>选择组合模式（如 XOR、ADD 等）</li>
-<li>点击运算按钮查看结果</li>
-</ol>
-<p>如果第一次尝试未能得到有意义的结果，可以尝试不同的组合模式，直到找到隐藏内容。</p>
-<h2 id="例题"><a href="#例题" class="headerlink" title="例题"></a>例题</h2><p> [IceCTF 2016] [Stega 100 – Pretty Pixels] Write Up<br>题目名称：Pretty Pixels<br>题目描述：Don’t get me wrong, I love pretty colors as much as the next guy…but what does it mean? <a href="https://github.com/Doglists/CTF_Tools/raw/main/Stegsolve/pretty.png">pretty_pixels.png</a><br>Flag:IceCTF{puT_Th4t_1n_yoUr_cOlOrin9_Book_4nD_5moKe_1T}</p>
-<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>Stegsolve 作为一款经典的图像隐写分析工具，凭借其直观的图形界面和丰富的分析功能，成为了 CTF 选手和安全研究人员的必备工具。它涵盖了从基础的 LSB 提取到复杂的图像组合运算等各类分析场景，能够应对大多数图像隐写类题目。</p>
-<p>学习使用 Stegsolve 的关键在于理解其各项参数的实际含义，特别是通道、位平面、位顺序等概念。只有掌握了这些基础知识，才能在面对不同类型的隐写题目时灵活配置参数，成功提取出隐藏的秘密信息。</p>
-]]></content>
-      <tags>
-        <tag>网络安全</tag>
-        <tag>CTF</tag>
-      </tags>
   </entry>
   <entry>
     <title>TrueCrypt 开源磁盘加密完全指南</title>
@@ -729,6 +359,93 @@
       </tags>
   </entry>
   <entry>
+    <title>图片隐写工具stegsolve 深入解析</title>
+    <url>/2026/02/28/Stegsolve/</url>
+    <content><![CDATA[<h1 id="深入理解-Stegsolve：图像隐写分析利器"><a href="#深入理解-Stegsolve：图像隐写分析利器" class="headerlink" title="深入理解 Stegsolve：图像隐写分析利器"></a>深入理解 Stegsolve：图像隐写分析利器</h1><p>建议读者在本地搭建实验环境，下载一些带有隐藏数据的样本图片进行练习，逐步熟悉 Stegsolve 的各项功能。</p>
+<p align="right">一个人，只有在实践中运用能力，才能知道自己的能力。——小塞涅卡</p>
+## 什么是 Stegsolve
+
+<p>Stegsolve 是一款专为图像隐写术（Steganography）设计的分析工具，在 CTF竞赛和网络安全测试领域应用广泛。它由 Java 语言开发，是一个便携的 JAR 文件，能够运行在 Windows、Linux、macOS 等任何安装了 Java 运行时环境的系统上。</p>
+<p>隐写术是一种将秘密信息隐藏在载体介质中的技术，而图像隐写正是最常见的手段之一。攻击者可以将文本、文件甚至另一张图片嵌入到一张普通的图片中，而肉眼几乎无法察觉任何异常。Stegsolve 的核心功能就是帮助安全研究人员和 CTF 选手检测和分析这些隐藏在图像中的秘密信息。</p>
+<p>在 CTF 竞赛中，隐写类题目占据了相当大的比重。参赛者需要利用 Stegsolve 这样的工具对给定的图片进行分析，提取出被隐藏的 flag 或其他关键信息。对于安全测试人员来说，Stegsolve 同样是不可或缺的工具，可以用于检测敏感信息是否被非法嵌入到图像中。</p>
+<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>Stegsolve 是一个依赖 Java 运行的工具，因此在使用前需要确保系统中已安装 Java 运行时环境。你可以通过在终端或命令提示符中执行以下命令来检查 Java 是否已安装：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -version</span><br></pre></td></tr></table></figure>
+
+<p>如果命令返回版本号信息，说明 Java 已就绪。若未安装，可以从 <a href="https://www.oracle.com/cn/">Oracle 官网</a>或使用 <a href="https://openjdk.org/">OpenJDK</a> 等开源实现进行安装。</p>
+<h3 id="获取-Stegsolve"><a href="#获取-Stegsolve" class="headerlink" title="获取 Stegsolve"></a>获取 Stegsolve</h3><blockquote>
+<p><strong>官方地址已失效（2026-12 确认）</strong><br>原作者已关闭站点，页面原文是：<br><em>“Sadly I have now taken the site offline. There are more hacking attempts, LLM queries and bots than actual users. The code is 25 years old. Sorry.”</em><br>原来的 <code>http://www.caesum.com/handbook/Stegsolve.jar</code> 已经无法下载，不要再从那里取文件。</p>
+</blockquote>
+<p>目前可用的是下面这个镜像：</p>
+<ul>
+<li>GitHub：<a href="https://github.com/Doglists/CTF_Tools/tree/main/Stegsolve">Stegsolve</a></li>
+</ul>
+<p>下载完成后，将文件保存到任意目录即可。建议在同级目录下创建一个专门的文件夹，用于存放 Stegsolve 以及后续分析过程中可能产生的临时文件。</p>
+<h3 id="启动工具"><a href="#启动工具" class="headerlink" title="启动工具"></a>启动工具</h3><p>运行 Stegsolve 非常简单。在命令行中切换到文件所在目录，然后执行以下命令：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -jar Stegsolve.jar</span><br></pre></td></tr></table></figure>
+
+<p>启动成功后，你将看到一个图形化界面，主要包含菜单栏和图像显示区域。界面上方是菜单栏，包括 File、Analyse、Options 三个主要菜单，其中 Analyse 菜单包含了 Stegsolve 的核心分析功能。</p>
+<p>也能直接双击stegsolve.jar打开</p>
+<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><p>Stegsolve 的分析功能主要集中在 Analyse 菜单中，下面详细介绍各个功能的用途和原理。</p>
+<h3 id="File-Format（文件格式分析）"><a href="#File-Format（文件格式分析）" class="headerlink" title="File Format（文件格式分析）"></a>File Format（文件格式分析）</h3><p>File Format 功能用于查看图像文件的元数据和格式信息。当你打开一张图片后，点击 Analyse → File Format，工具会解析并显示图片的文件头信息、尺寸、颜色深度、压缩方式等详细参数。</p>
+<p>在 CTF 题目中，有时 flag 或其他秘密信息会被巧妙地嵌入到图片的文件头或元数据区域。通过 File Format 功能，你可以直观地查看这些隐藏信息，避免遗漏任何解题线索。</p>
+<h3 id="Data-Extract（数据提取）"><a href="#Data-Extract（数据提取）" class="headerlink" title="Data Extract（数据提取）"></a>Data Extract（数据提取）</h3><p>Data Extract 是 Stegsolve 最强大且使用频率最高的功能，专门用于从图像中提取被隐藏的数据。这个功能支持多种提取模式，能够应对不同类型的隐写技术。</p>
+<p>点击 Analyse → Data Extract，会弹出一个详细的配置窗口，包含以下关键选项：</p>
+<h4 id="通道选择（RGBA-Channels）"><a href="#通道选择（RGBA-Channels）" class="headerlink" title="通道选择（RGBA Channels）"></a>通道选择（RGBA Channels）</h4><p>数字图像通常由红（Red）、绿（Green）、蓝（Blue）三个颜色通道组成，必要时还包括透明度（Alpha）通道。不同通道的组合决定了图像的最终颜色。在隐写术中，秘密信息可能被隐藏在任意一个或多个通道中。</p>
+<p>Data Extract 允许你单独或组合选择要分析的通道。例如，你可以只提取红色通道的数据，或者同时提取 RGB 三个通道的组合数据。</p>
+<h4 id="位平面（Bit-Planes）"><a href="#位平面（Bit-Planes）" class="headerlink" title="位平面（Bit Planes）"></a>位平面（Bit Planes）</h4><p>计算机中的每一个像素颜色值都是由若干个比特（bits）表示的。以 8 位灰度图像为例，每个像素的值范围是 0-255，用二进制表示需要 8 个比特。这 8 个比特就构成了 8 个位平面，其中第 0 位是最低有效位（LSB，Least Significant Bit），第 7 位是最高有效位（MSB，Most Significant Bit）。</p>
+<p>Stegsolve 允许你选择提取哪个位平面的数据。在 CTF 题目中，最常见的是 LSB 隐写，即秘密信息被隐藏在最低有效位中。由于 LSB 对图像视觉效果的影响微乎其微，肉眼完全无法分辨原图和含密图的差异。</p>
+<h4 id="位顺序（Bit-Order）"><a href="#位顺序（Bit-Order）" class="headerlink" title="位顺序（Bit Order）"></a>位顺序（Bit Order）</h4><p>位顺序决定了数据在各个比特位中的存储方式。MSB模式从最高位开始读取数据，而 LSB（Least Significant Bit First）模式则从最低位开始。不同的隐写工具可能采用不同的位顺序，需要根据实际情况尝试。</p>
+<h4 id="位平面顺序（Bit-Plane-Order）"><a href="#位平面顺序（Bit-Plane-Order）" class="headerlink" title="位平面顺序（Bit Plane Order）"></a>位平面顺序（Bit Plane Order）</h4><p>对于彩色图像，位平面的排列顺序也很重要。常见的顺序包括 RGB（红-绿-蓝）、BGR（蓝-绿-红）等。如果顺序设置错误，提取出来的数据将是乱码。</p>
+<h4 id="额外字节（Extra-By）"><a href="#额外字节（Extra-By）" class="headerlink" title="额外字节（Extra By）"></a>额外字节（Extra By）</h4><p>这个选项用于处理某些特殊的隐写方式，有时数据不是从每个字节的第 0 位开始存储的，而是可能跳过若干位。Extra By 参数可以帮助你调整提取的起始位置。</p>
+<p>完成所有参数设置后，点击 Preview 可以预览提取结果，点击 Save 将数据保存到文件中。如果隐藏的是文本信息，通常可以直接在预览窗口中看到内容；如果是二进制文件，则需要保存后进一步分析。</p>
+<h3 id="Steregram-Solve（立体图案分析）"><a href="#Steregram-Solve（立体图案分析）" class="headerlink" title="Steregram Solve（立体图案分析）"></a>Steregram Solve（立体图案分析）</h3><p>Steregram Solve 功能主要用于处理一种特殊的隐写技术，即通过水平偏移来隐藏信息。这种技术的原理是将同一张图片或不同的图片以特定的水平偏移量叠加，通过视觉叠加效应呈现出隐藏的内容。</p>
+<p>在 Stegsolve 中，你可以设置不同的水平偏移值，然后实时预览叠加效果。配合 “Go to steregram solve” 按钮，还可以逐步调整偏移量直到找到隐藏内容。这个功能在处理某些特殊的 CTF 隐写题目时非常有用。</p>
+<h3 id="Frame-Browser（帧浏览器）"><a href="#Frame-Browser（帧浏览器）" class="headerlink" title="Frame Browser（帧浏览器）"></a>Frame Browser（帧浏览器）</h3><p>Frame Browser 功能专门用于分析动态图像，特别是 GIF 格式的动画图片。GIF 动画实际上是由多帧静态图像连续播放而成的，每一帧都可能包含隐藏信息。</p>
+<p>点击 Analyse → Frame Browser，Stegsolve 会将 GIF 动画分解为独立的帧并显示在界面中。你可以逐帧查看，逐一分析，不放过任何可能隐藏信息的细节。在 CTF 竞赛中，flag 或重要线索有时会被分散隐藏在动画的不同帧中。</p>
+<h3 id="Image-Combiner（图像合成）"><a href="#Image-Combiner（图像合成）" class="headerlink" title="Image Combiner（图像合成）"></a>Image Combiner（图像合成）</h3><p>Image Combiner 功能允许你对多张图片进行组合运算，从而发现隐藏信息。Stegsolve 支持多种图像组合模式：</p>
+<ul>
+<li><strong>XOR（异或）</strong>：将两张图片对应像素进行异或运算</li>
+<li><strong>ADD（加法）</strong>：将两张图片对应像素的值相加</li>
+<li><strong>SUB（减法）</strong>：将两张图片对应像素的值相减</li>
+<li><strong>AND（与）</strong>：将两张图片对应像素进行与运算</li>
+<li><strong>OR（或）</strong>：将两张图片对应像素进行或运算</li>
+</ul>
+<p>在 CTF 题目中，有时主办方会提供两张看似相同的图片，通过 Image Combiner 对它们进行运算处理，往往能揭示出隐藏的第三张图片或秘密信息。</p>
+<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="LSB-隐写数据提取"><a href="#LSB-隐写数据提取" class="headerlink" title="LSB 隐写数据提取"></a>LSB 隐写数据提取</h3><p>LSB（最低有效位）隐写是最基础也是最常见的图像隐写方式。其原理是将秘密信息的每个比特替换为图像像素值的最低位。由于改变最低一位对颜色值的影响微乎其微（对于 0-255 的颜色值，只改变 1），人眼完全无法察觉图片的变化。</p>
+<p>使用 Stegsolve 提取 LSB 隐藏数据的标准操作流程如下：</p>
+<ol>
+<li>点击 File → Open 加载目标图片</li>
+<li>点击 Analyse → Data Extract 打开数据提取窗口</li>
+<li>在通道选择区域选择 RGB</li>
+<li>位平面选择 0（即 LSB）</li>
+<li>位顺序选择 LSB First</li>
+<li>点击 Preview 查看提取结果</li>
+</ol>
+<p>如果 Preview 窗口中显示乱码或无明显内容，可以尝试切换位顺序（如改为 MSB First）或调整位平面（如尝试位平面 1 或 2）。有些隐写工具可能将数据隐藏在次低位而非最低位。</p>
+<h3 id="图像元数据分析"><a href="#图像元数据分析" class="headerlink" title="图像元数据分析"></a>图像元数据分析</h3><p>除了像素数据，图像文件中还存储着丰富的元数据信息，包括拍摄设备、拍摄时间、GPS 坐标、图像处理软件等。这些信息以 EXIF、IPTC 或 XMP 格式存储在文件头部区域。</p>
+<p>通过 File Format 功能，你可以查看图像的完整元数据。在某些 CTF 题目中，flag 会被直接嵌入到这些元数据字段中，例如图片说明（Image Description）或注释（Comment）字段。传统的隐写分析工具可能只关注像素数据而忽略元数据，因此这个功能值得重视。</p>
+<h3 id="GIF-动画帧分析"><a href="#GIF-动画帧分析" class="headerlink" title="GIF 动画帧分析"></a>GIF 动画帧分析</h3><p>GIF 动画由多个帧组成，每一帧都是一幅完整的静态图像。在 CTF 竞赛中，题目设计者可能会将完整的信息分散到多个帧中。例如，第一帧显示 “flag{“，第二帧显示 “some”，第三帧显示 “text}”，只有将所有帧组合起来才能得到完整的 flag。</p>
+<p>Frame Browser 功能让你能够系统地检查每一帧的内容。除此之外，GIF 动画中可能存在”隐藏帧”，即某些帧存在时间极短或在视觉上几乎透明，需要仔细分析才能发现。</p>
+<h3 id="多图组合分析"><a href="#多图组合分析" class="headerlink" title="多图组合分析"></a>多图组合分析</h3><p>有时 CTF 题目会提供两张看起来完全不同的图片，要求选手通过特定的组合方式揭示隐藏信息。这种题目通常会暗示使用的组合方式，例如”XOR”、”叠加”等关键词。</p>
+<p>操作步骤如下：</p>
+<ol>
+<li>点击 File → Open 加载第一张图片</li>
+<li>点击 Analyse → Image Combiner</li>
+<li>在弹出的窗口中点击第二张图片的浏览按钮，加载第二张图片</li>
+<li>选择组合模式（如 XOR、ADD 等）</li>
+<li>点击运算按钮查看结果</li>
+</ol>
+<p>如果第一次尝试未能得到有意义的结果，可以尝试不同的组合模式，直到找到隐藏内容。</p>
+<h2 id="例题"><a href="#例题" class="headerlink" title="例题"></a>例题</h2><p> [IceCTF 2016] [Stega 100 – Pretty Pixels] Write Up<br>题目名称：Pretty Pixels<br>题目描述：Don’t get me wrong, I love pretty colors as much as the next guy…but what does it mean? <a href="https://github.com/Doglists/CTF_Tools/raw/main/Stegsolve/pretty.png">pretty_pixels.png</a><br>Flag:IceCTF{puT_Th4t_1n_yoUr_cOlOrin9_Book_4nD_5moKe_1T}</p>
+<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>Stegsolve 作为一款经典的图像隐写分析工具，凭借其直观的图形界面和丰富的分析功能，成为了 CTF 选手和安全研究人员的必备工具。它涵盖了从基础的 LSB 提取到复杂的图像组合运算等各类分析场景，能够应对大多数图像隐写类题目。</p>
+<p>学习使用 Stegsolve 的关键在于理解其各项参数的实际含义，特别是通道、位平面、位顺序等概念。只有掌握了这些基础知识，才能在面对不同类型的隐写题目时灵活配置参数，成功提取出隐藏的秘密信息。</p>
+]]></content>
+      <tags>
+        <tag>网络安全</tag>
+        <tag>CTF</tag>
+      </tags>
+  </entry>
+  <entry>
     <title>Wireshark 网络抓包与分析完全指南</title>
     <url>/2026/03/06/Wireshark/</url>
     <content><![CDATA[<h2 id="什么是-Wireshark"><a href="#什么是-Wireshark" class="headerlink" title="什么是 Wireshark"></a>什么是 Wireshark</h2><p>建议读者在本地搭建实验环境进行练习，逐步熟悉Wireshark的各项功能。</p>
@@ -827,6 +544,117 @@
 
 <h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>Wireshark 作为网络协议分析领域的标准工具，其功能远不止本文所介绍的内容。它支持 Lua 脚本扩展进行自动化分析，提供丰富的统计视图，拥有强大的专家信息系统自动标注潜在问题。</p>
 <p>学习 Wireshark 的关键在于勤于实践。建议在虚拟环境或测试网络中捕获流量，尝试各种过滤器，逐步理解各协议的封装结构。随着经验积累，你将能够快速定位复杂的网络问题，成为真正的网络分析专家。</p>
+]]></content>
+      <tags>
+        <tag>网络安全</tag>
+        <tag>CTF</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>WinHex 十六进制编辑器完全指南</title>
+    <url>/2026/03/07/Winhex/</url>
+    <content><![CDATA[<p align="right">代码跑起来我们再聊。 —— Ward Cunningham</p>
+
+<h2 id="什么是-WinHex"><a href="#什么是-WinHex" class="headerlink" title="什么是 WinHex"></a>什么是 WinHex</h2><p>在网络安全领域，WinHex 是进行逆向分析、破解软件保护的有力工具。对于数据恢复工程师，它是救回丢失数据的必备利器。对于取证调查人员，WinHex 则是分析磁盘镜像、提取关键证据的核心工具。</p>
+<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>WinHex 是一款 Windows 平台专属的商业软件，由德国开发者 Stefan Fleischmann 开发，自1994年首次发布以来，已成为业界最受欢迎的十六进制编辑工具之一。在安装之前，需要确保系统满足基本要求。</p>
+<p>WinHex 支持 Windows XP 及以上版本（32位&#x2F;64位），建议使用 Windows 10 或更高版本以获得最佳兼容性。运行 WinHex 需要约 50MB 硬盘空间，部分功能需要管理员权限。</p>
+<h3 id="获取与安装"><a href="#获取与安装" class="headerlink" title="获取与安装"></a>获取与安装</h3><p>访问 <a href="https://www.winhex.com/">WinHex 官方网站</a>下载试用版或购买正式版。试用版功能完整但仅供个人学习使用，商业使用需购买授权。</p>
+<p>下载完成后，运行安装程序。安装过程简单直观，只需按照向导提示完成即可。安装完成后，从开始菜单或桌面快捷方式启动 WinHex。</p>
+<p>部分高级功能（如磁盘编辑、RAM 编辑）需要以管理员身份运行。右键单击 WinHex 快捷方式，选择”以管理员身份运行”即可。</p>
+<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><h3 id="界面布局"><a href="#界面布局" class="headerlink" title="界面布局"></a>界面布局</h3><p>WinHex 的主界面设计简洁高效，采用了经典的三栏布局结构。</p>
+<p>最上方是菜单栏和工具栏，提供文件操作、编辑功能、搜索功能等快捷入口。工具栏下方是地址栏，显示当前编辑位置的偏移量。</p>
+<p>主内容区同样采用三栏显示。左侧是偏移量栏，显示每个数据行的起始位置。中间是十六进制数据栏，以十六进制格式展示文件内容，每行显示16个字节。右侧是 ASCII 文本栏，显示对应的可读字符，非可打印字符用点号代替。</p>
+<p>这种布局让用户可以同时查看数据的十六进制表示和对应的 ASCII 形式，便于理解和定位特定内容。</p>
+<h3 id="十六进制编辑"><a href="#十六进制编辑" class="headerlink" title="十六进制编辑"></a>十六进制编辑</h3><p>WinHex 提供了强大的十六进制编辑能力，用户可以直接修改任意字节的数据。</p>
+<p>在十六进制面板中，单击任意字节即可进入编辑模式，输入新的十六进制值。ASCII 面板支持直接输入文本内容，WinHex 会自动转换为对应的十六进制值。</p>
+<p>编辑过程中，WinHex 支持无限次数的撤销和重做（Ctrl+Z 撤销，Ctrl+Y 重做），确保操作的安全性。修改后的内容会以不同颜色高亮显示，便于识别哪些字节被改动。</p>
+<p>用户可以设置编辑模式为覆盖模式或插入模式。覆盖模式会替换现有数据，插入模式会在当前位置插入新数据而保留原有内容。</p>
+<h3 id="磁盘与分区编辑"><a href="#磁盘与分区编辑" class="headerlink" title="磁盘与分区编辑"></a>磁盘与分区编辑</h3><p>WinHex 最强大的功能之一是直接访问磁盘底层数据，这使其成为专业用户不可或缺的工具。</p>
+<p>物理磁盘编辑允许用户直接读取和修改整个硬盘的原始数据，包括主引导记录（MBR）、分区表、引导扇区等关键区域。这一功能需要管理员权限，且操作风险极高，务必谨慎。</p>
+<p>逻辑分区编辑可以针对特定分区进行操作，查看和修改该分区的扇区数据。对于修复分区表错误、恢复误删除的分区等场景尤为有用。</p>
+<p>RAM 编辑是 WinHex 的进阶功能，允许用户查看和修改正在运行的程序内存数据。这一功能需要管理员权限，可用于调试运行中的程序、查找内存中的敏感数据等场景。</p>
+<p>磁盘镜像功能可以创建磁盘的位到位（bit-by-bit）镜像文件，完整保留磁盘的所有数据，包括已删除文件的残留数据，这对于取证分析尤为重要。</p>
+<h3 id="数据恢复"><a href="#数据恢复" class="headerlink" title="数据恢复"></a>数据恢复</h3><p>WinHex 内置的数据恢复功能使其成为数据救援的有力工具。</p>
+<p>文件恢复功能可以扫描磁盘，查找已删除但未被覆盖的文件。通过分析文件签名（文件头和文件尾的特征字节），WinHex 可以重建丢失的文件。</p>
+<p>签名扫描功能允许用户定义特定的文件类型签名，让 WinHex 从磁盘空闲空间中搜索匹配的文件碎片并进行重组。这一功能对于从格式化或损坏的磁盘中恢复数据特别有效。</p>
+<p>在尝试恢复数据之前，建议先创建磁盘镜像，以免对原始数据造成进一步损坏。WinHex 的镜像功能可以完整复制磁盘的所有内容，包括已删除文件的残留数据。</p>
+<h3 id="计算机取证"><a href="#计算机取证" class="headerlink" title="计算机取证"></a>计算机取证</h3><p>WinHex 在数字取证领域应用广泛，是取证调查人员的重要工具。</p>
+<p>哈希计算功能可以计算文件和磁盘的哈希值（支持 MD5、SHA-1、SHA-256 等多种算法），用于验证数据完整性或固定证据。取证过程中，对关键证据计算哈希值是标准流程。</p>
+<p>磁盘克隆功能可以精确复制磁盘，保留所有时间戳和文件属性。克隆后的镜像可以用于分析，而不影响原始证据。</p>
+<p>空闲空间分析可以扫描磁盘的未分配空间，搜索可能被删除但尚未覆盖的数据。这些残留数据往往包含重要的取证信息。</p>
+<p>模式搜索功能可以在整个磁盘中查找特定模式的字节序列，例如特定的字符串、文件片段或恶意软件特征码。</p>
+<h3 id="模板系统"><a href="#模板系统" class="headerlink" title="模板系统"></a>模板系统</h3><p>WinHex 提供了强大的数据模板功能，可以解析特定文件格式的结构，以可视化方式显示复杂数据。</p>
+<p>内置模板覆盖了多种常见文件格式，包括 PE（Windows 可执行文件）、ELF（Linux 可执行文件）、JPEG、PNG、AVI、MP3 等。使用模板可以快速定位文件中的关键数据结构，如文件头、节表、重定位表等。</p>
+<p>用户还可以创建自定义模板，定义特定文件格式的结构。模板使用结构化描述语言，可以定义各种数据类型（字节、字、双字、字符串等）和它们在文件中的位置。</p>
+<p>模板功能大大简化了二进制数据的分析过程，使得即使不熟悉特定文件格式的用户也能快速理解文件结构。</p>
+<h3 id="脚本与自动化"><a href="#脚本与自动化" class="headerlink" title="脚本与自动化"></a>脚本与自动化</h3><p>WinHex 支持脚本编写，可以自动化重复性任务，提高工作效率。</p>
+<p>内置脚本语言提供了丰富的命令，用于文件操作、数据搜索、修改、条件判断等。通过编写脚本，用户可以批量处理文件、执行复杂的搜索操作、自动化的数据提取等。</p>
+<p>WinHex 还支持 JavaScript 脚本编写，利用 JavaScript 的灵活性实现更复杂的自动化任务。</p>
+<p>命令行版本（WinHex.exe）支持非交互式运行，可以从命令行传递参数执行特定操作。这使得 WinHex 可以集成到自动化工作流程中，实现批量处理。</p>
+<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="修复损坏的文件"><a href="#修复损坏的文件" class="headerlink" title="修复损坏的文件"></a>修复损坏的文件</h3><p>当某个文件无法正常打开时，往往是文件头部被损坏。通过 WinHex 可以进行修复：</p>
+<p>首先打开损坏的文件，观察文件头部的十六进制数据。然后找一个相同类型且正常工作的文件，对比两者的头部结构。根据正常文件的头部格式，修复损坏的字节数据。最后保存文件并尝试用正常程序打开。</p>
+<p>常见的文件头部修复包括：修复 EXE 文件的 MZ 签名、修复 JPEG 文件的 SOI 标记、修复 ZIP 文件的 PK 签名等。</p>
+<h3 id="软件逆向与破解"><a href="#软件逆向与破解" class="headerlink" title="软件逆向与破解"></a>软件逆向与破解</h3><p>WinHex 是软件逆向工程的重要工具，广泛用于软件破解和破解研究。</p>
+<p>修改程序字符串是常见操作之一。通过搜索程序中的特定字符串（如”注册成功”、”Trial”等），可以定位相关代码并进行修改，去除软件的功能限制或时间限制。</p>
+<p>修改程序中的标志位也是常用技巧。许多软件使用特定的标志字节来控制功能开启、试用期判断等，通过修改这些标志可以绕过限制。</p>
+<p>分析程序的注册验证逻辑需要一定的逆向知识，通过跟踪程序的验证流程，找到关键的跳转指令或比较操作，进行_patch_绕过验证。</p>
+<h3 id="数字取证调查"><a href="#数字取证调查" class="headerlink" title="数字取证调查"></a>数字取证调查</h3><p>取证调查中，WinHex 用于获取和分析关键证据。</p>
+<p>检查磁盘隐藏数据是取证的基本操作。分析磁盘空闲空间，搜索被删除但未覆盖的文件内容，寻找可能的敏感信息。</p>
+<p>恢复已删除文件是取证的重要环节。通过分析文件签名和磁盘结构，恢复被删除但仍有残留数据的文件。</p>
+<p>分析恶意软件行为是安全取证的高级应用。通过分析恶意软件在磁盘上的痕迹，了解其感染范围和破坏程度。</p>
+<h3 id="游戏修改"><a href="#游戏修改" class="headerlink" title="游戏修改"></a>游戏修改</h3><p>游戏修改是 WinHex 的娱乐应用领域之一。</p>
+<p>修改游戏存档是常见操作。通过分析存档文件的结构，定位金钱、经验值、等级等数值的位置，直接修改数值。</p>
+<p>内存修改是更进阶的玩法。通过 RAM 编辑功能，实时修改游戏运行时的内存数据，实现无限金钱、无敌等效果。</p>
+<h3 id="密码恢复"><a href="#密码恢复" class="headerlink" title="密码恢复"></a>密码恢复</h3><p>WinHex 可以用于分析某些类型密码的存储和验证机制。</p>
+<p>分析密码存储位置是密码恢复的第一步。通过搜索内存或文件中的密码相关字符串，定位密码的存储位置。</p>
+<p>提取遗忘密码需要了解密码的加密方式。对于某些简单加密，可以分析算法并尝试解密。</p>
+<h2 id="常用操作参考"><a href="#常用操作参考" class="headerlink" title="常用操作参考"></a>常用操作参考</h2><h3 id="快捷键"><a href="#快捷键" class="headerlink" title="快捷键"></a>快捷键</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">Ctrl+O          <span class="comment"># 打开文件</span></span><br><span class="line">Ctrl+S          <span class="comment"># 保存</span></span><br><span class="line">Ctrl+Z          <span class="comment"># 撤销</span></span><br><span class="line">Ctrl+Y          <span class="comment"># 重做</span></span><br><span class="line">Ctrl+F          <span class="comment"># 查找</span></span><br><span class="line">Ctrl+G          <span class="comment"># 跳转到指定偏移量</span></span><br><span class="line">Ctrl+C          <span class="comment"># 复制</span></span><br><span class="line">Ctrl+V          <span class="comment"># 粘贴</span></span><br><span class="line">F3              <span class="comment"># 查找下一个</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="搜索功能"><a href="#搜索功能" class="headerlink" title="搜索功能"></a>搜索功能</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 搜索十六进制数据</span></span><br><span class="line">Ctrl+F，输入要搜索的十六进制值，如：4D 5A</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜索 ASCII 字符串</span></span><br><span class="line">Ctrl+F，切换到 ASCII 模式，输入要搜索的文本</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜索 Unicode 字符串  </span></span><br><span class="line">Ctrl+F，切换到 Unicode 模式，输入要搜索的中文或 Unicode 文本</span><br></pre></td></tr></table></figure>
+
+<h3 id="磁盘操作"><a href="#磁盘操作" class="headerlink" title="磁盘操作"></a>磁盘操作</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 打开物理磁盘</span></span><br><span class="line">菜单：文件 -&gt; 打开 -&gt; 选择<span class="string">&quot;磁盘&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 打开逻辑分区</span></span><br><span class="line">菜单：文件 -&gt; 打开 -&gt; 选择分区</span><br><span class="line"></span><br><span class="line"><span class="comment"># 创建磁盘镜像</span></span><br><span class="line">菜单：工具 -&gt; 创建磁盘镜像</span><br></pre></td></tr></table></figure>
+
+<h3 id="取证功能"><a href="#取证功能" class="headerlink" title="取证功能"></a>取证功能</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 计算哈希值</span></span><br><span class="line">菜单：工具 -&gt; 计算哈希值</span><br><span class="line"></span><br><span class="line"><span class="comment"># 分析空闲空间</span></span><br><span class="line">菜单：工具 -&gt; 磁盘空闲空间分析</span><br><span class="line"></span><br><span class="line"><span class="comment"># 签名扫描</span></span><br><span class="line">菜单：工具 -&gt; 根据签名搜索</span><br></pre></td></tr></table></figure>
+
+<h2 id="版本与授权"><a href="#版本与授权" class="headerlink" title="版本与授权"></a>版本与授权</h2><p>WinHex 提供多个版本以满足不同用户需求：</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>适用人群</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Standard</td>
+<td>普通用户</td>
+<td>基础十六进制编辑</td>
+</tr>
+<tr>
+<td>Professional</td>
+<td>专业用户</td>
+<td>完整功能、磁盘编辑</td>
+</tr>
+<tr>
+<td>Forensics</td>
+<td>取证人员</td>
+<td>专业取证功能、命令行支持</td>
+</tr>
+<tr>
+<td>X-Ways Forensics</td>
+<td>取证机构</td>
+<td>企业级取证分析平台</td>
+</tr>
+</tbody></table>
+<h2 id="替代方案"><a href="#替代方案" class="headerlink" title="替代方案"></a>替代方案</h2><p>虽然 WinHex 功能强大，但作为商业软件需要付费购买。以下是一些开源替代品：</p>
+<ul>
+<li><strong>HxD</strong>：免费开源的十六进制编辑器，支持 Windows</li>
+<li><strong>wxHexEditor</strong>：跨平台十六进制编辑器，支持 Windows、Linux、macOS</li>
+<li><strong>Ghex</strong>：Linux 平台 GNOME 十六进制编辑器</li>
+<li><strong>Disk Editor</strong>：开源磁盘编辑工具</li>
+</ul>
+<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>WinHex 是一款真正的”瑞士军刀”级工具，它的存在让技术人员能够在最底层的二进制层面理解和操作数据。虽然它的界面看起来有些复古，功能也相当专业，但正是这种专注于核心功能的设计，使其成为程序员、安全研究员、取证专家和系统管理员不可或缺的工具。</p>
+<p>学习 WinHex 的关键在于理解文件格式的底层结构。建议从简单的文件格式开始，逐步了解各种文件的头部结构。随着经验积累，你将能够快速定位和分析复杂的二进制数据，成为真正的逆向工程专家。</p>
 ]]></content>
       <tags>
         <tag>网络安全</tag>

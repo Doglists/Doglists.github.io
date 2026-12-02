@@ -1,0 +1,377 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Quartus Prime 16.0 界面汉化实践 | Doglists's Blog - CTF与网络安全学习笔记</title><meta name="author" content="Doglists"><meta name="copyright" content="Doglists"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#0d0d0d"><meta name="description" content="用 winmm.dll 代理与 Qt4 文本钩子为 Quartus Prime 16.0 做界面汉化，记录实现原理、词典机制，以及那些确实做不到的地方。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Quartus Prime 16.0 界面汉化实践">
+<meta property="og:url" content="https://doglists.github.io/quartus-v1-0/index.html">
+<meta property="og:site_name" content="Doglists&#39;s Blog - CTF与网络安全学习笔记">
+<meta property="og:description" content="用 winmm.dll 代理与 Qt4 文本钩子为 Quartus Prime 16.0 做界面汉化，记录实现原理、词典机制，以及那些确实做不到的地方。">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://doglists.github.io/img/%E5%A4%B4%E5%83%8F.jpg">
+<meta property="article:published_time" content="2026-11-28T01:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-02T07:17:04.036Z">
+<meta property="article:author" content="Doglists">
+<meta property="article:tag" content="工具使用">
+<meta property="article:tag" content="逆向工程">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://doglists.github.io/img/%E5%A4%B4%E5%83%8F.jpg"><script type="application/ld+json"></script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://doglists.github.io/quartus-v1-0/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//fonts.googleapis.com" crossorigin=""/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.4"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai:wght@300;400;500;600;700&amp;display=swap" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"No results found for: ${query}","hits_stats":"${hits} articles found"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: 'Copy Successful',
+    error: 'Copy Failed',
+    noSupport: 'Browser Not Supported'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: 'Just now',
+    min: 'minutes ago',
+    hour: 'hours ago',
+    day: 'days ago',
+    month: 'months ago'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: 'Load More'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Quartus Prime 16.0 界面汉化实践',
+  isHighlightShrink: false,
+  isToc: false,
+  pageType: 'page'
+}</script><style>.card-version .aside-list-item{padding:.45rem 0}.card-version .v-name{font-weight:600;margin-right:.45rem;color:var(--theme-color)}.card-version .v-title{font-size:.86rem}.card-version a.is-current .v-name{text-decoration:underline}.card-version time{display:block;font-size:.75rem;opacity:.6;margin-top:.1rem}</style><style>#back-to-top {
+  position: fixed;
+  bottom: 40px;
+  right: 40px;
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+#back-to-top.show {
+  opacity: 1;
+  visibility: visible;
+}
+#back-to-top a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  background: var(--btn-bg);
+  color: var(--btn-color);
+  border-radius: 8px;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: all 0.3s ease;
+}
+#back-to-top a:hover {
+  background: var(--btn-hover-bg);
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+#back-to-top i {
+  font-size: 20px;
+}
+@media (max-width: 768px) {
+  #back-to-top {
+    bottom: 20px;
+    right: 20px;
+  }
+  #back-to-top a {
+    width: 44px;
+    height: 44px;
+  }
+}</style><meta name="generator" content="Hexo 8.1.1"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/%E5%A4%B4%E5%83%8F.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">8</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">4</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/link"><i class="fa-fw fas fa-link"></i><span> Friends</span></a></div></div></div></div><div class="page" id="body-wrap"><header class="not-home-page" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Doglists's Blog - CTF与网络安全学习笔记</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> Search</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/link"><i class="fa-fw fas fa-link"></i><span> Friends</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="page-site-info"><h1 id="site-title">Quartus Prime 16.0 界面汉化实践</h1></div></header><main class="layout" id="content-inner"><div id="page"><div class="container" id="article-container"><p align="right">工欲善其事，必先利其器。 —— 《论语·卫灵公》</p>
+
+<h2 id="为什么要汉化-Quartus"><a href="#为什么要汉化-Quartus" class="headerlink" title="为什么要汉化 Quartus"></a>为什么要汉化 Quartus</h2><p>Quartus Prime 是 FPGA 开发绕不开的工具，但它的界面只有英文。课程实验里，同学最常问的不是时序约束怎么写，而是「Compile Design 是哪一项」「Fitter 是干什么的」。菜单能靠位置记住，对话框里的按钮和提示就不行了。</p>
+<p>官方没有中文语言包，网上流传的汉化版本大多年代久远、只覆盖菜单栏，而且改的是原始安装文件，出问题很难还原。于是就有了这个项目：<strong>不改动任何原始安装文件，用一个代理 DLL 在运行时替换界面文本，卸载即完全复原</strong>。</p>
+<p>当前版本基于 Quartus Prime Standard Edition 16.0.0.211（x64），词库 1612 条、19 个文本上下文。</p>
+<h2 id="不能改原文件，那就换一种加载方式"><a href="#不能改原文件，那就换一种加载方式" class="headerlink" title="不能改原文件，那就换一种加载方式"></a>不能改原文件，那就换一种加载方式</h2><p>Windows 加载 DLL 时有一个固定顺序：<strong>程序所在目录优先于系统目录</strong>。也就是说，只要在 <code>bin64</code> 里放一个同名的 <code>winmm.dll</code>，程序就会加载我们的版本，而不是 <code>C:\Windows\System32</code> 下的那个。</p>
+<p><code>winmm.dll</code> 这个选择不是随意定的。它是多媒体相关的系统库，几乎所有带界面的 Windows 程序都会间接加载它；而 Quartus 基于 Qt4，启动时必然经过它。把代理放在这个位置，命中率最高、侵入性最小。</p>
+<p>代理本身只做三件事：</p>
+<ol>
+<li>启动时把系统真正的 <code>winmm.dll</code> 加载进来，把自己收到的每一个导出函数转发过去——<strong>功能上完全透明</strong>；</li>
+<li>顺手确认宿主是 <code>quartus.exe</code>，是就继续，不是就立刻退化成纯转发；</li>
+<li>等 Qt4 的模块加载完成，在它的若干文本入口上下钩子。</li>
+</ol>
+<p>第 2 步很重要：这个 DLL 一旦放进目录，所有从这个目录启动的程序都会加载它。加一道宿主校验，才能保证它只对 Quartus 生效。</p>
+<h2 id="实现原理"><a href="#实现原理" class="headerlink" title="实现原理"></a>实现原理</h2><h3 id="一、把文本拦截在“设置”这一层"><a href="#一、把文本拦截在“设置”这一层" class="headerlink" title="一、把文本拦截在“设置”这一层"></a>一、把文本拦截在“设置”这一层</h3><p>Qt4 的界面文本最终都会经过少数几个入口，比如：</p>
+<figure class="highlight cpp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="type">void</span> <span class="title">QAction::setText</span><span class="params">(<span class="type">const</span> QString &amp;text)</span></span>;</span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">QLabel::setText</span><span class="params">(<span class="type">const</span> QString &amp;text)</span></span>;</span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">QPushButton::setText</span><span class="params">(<span class="type">const</span> QString &amp;text)</span></span>;</span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">QTreeWidgetItem::setText</span><span class="params">(<span class="type">int</span> column, <span class="type">const</span> QString &amp;text)</span></span>;</span><br><span class="line"><span class="function"><span class="type">void</span> <span class="title">QTabBar::setTabText</span><span class="params">(<span class="type">int</span> index, <span class="type">const</span> QString &amp;text)</span></span>;</span><br></pre></td></tr></table></figure>
+
+<p>这些函数在 <code>QtGui4.dll</code> 里都有稳定的导出符号，用 MinHook 在函数入口写一个跳转即可接管。钩子里读出原始 <code>QString</code>，转成 UTF-8 去查词典，命中就构造一个中文 <code>QString</code> 传给原函数，没命中就原样放行。</p>
+<p>全程只改内存里的显示字符串，<strong>不碰磁盘上的任何可执行文件</strong>，也不写注册表。删掉那个 DLL，一切回到原样。</p>
+<h3 id="二、词典是一张纯文本表"><a href="#二、词典是一张纯文本表" class="headerlink" title="二、词典是一张纯文本表"></a>二、词典是一张纯文本表</h3><p>词条表就是三列 TSV，改词条不需要重新编译，甚至可以直接在 <code>bin64</code> 下放一份覆盖用：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">SINK@QACTION_SETTEXT    打开工程(O)...    打开工程(O)...</span><br><span class="line">SINK@QLABEL_SETTEXT     Device family     器件系列</span><br><span class="line">SINK@QMENU_SETTITLE     帮助              帮助</span><br></pre></td></tr></table></figure>
+
+<p>第一列是「上下文」——同一个英文单词在不同控件里可能译法不同，用上下文区分；第二列是原文；第三列是译文。加载时一次性读进内存，建成开放寻址哈希表，之后只读，多线程安全。</p>
+<p>发布版把这张表编进 DLL 内部，所以对外只有一个文件；需要微调时，在 <code>bin64</code> 放一份 <code>q16_i18n_dict.tsv</code> 就会优先使用它。</p>
+<h3 id="三、有些词条必须白名单放行"><a href="#三、有些词条必须白名单放行" class="headerlink" title="三、有些词条必须白名单放行"></a>三、有些词条必须白名单放行</h3><p>这里踩过最大的坑：<strong>树和列表里的条目不能随便翻</strong>。</p>
+<p>最初把「文件 → 新建」对话框里的 <code>Verilog HDL File</code> 也翻了，结果对话框照常关闭，却一个文件都不建，也不报错。抓了调用栈才看清楚原因：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">sys_mdb.dll+0xda09    ← 读取条目文本</span><br><span class="line">SYS_QGQ.dll / SYS_QUI.dll / QtGui4.dll</span><br></pre></td></tr></table></figure>
+
+<p><code>sys_mdb.dll</code> 是 Quartus 的文件类型库，它在确认时把条目的<strong>显示文本</strong>取出来，去查一张英文名索引。名字变成中文，索引查不到，于是什么都不做；某些分支还会直接解引用空结果，弹出「Quartus Prime software quit unexpectedly」。</p>
+<p>结论很明确：<strong>显示文本同时承担了“给人看”和“给程序认”两个职责</strong>。只要这两者共用一份数据，这类条目就只能保持英文。</p>
+<p>于是加了一个按词条放行的白名单 <code>SINK@ITEM_SAFE</code>，只放开确认不参与匹配的标签——比如 Tasks 面板的流程行和表头：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">SINK@ITEM_SAFE    Compile Design    编译设计</span><br><span class="line">SINK@ITEM_SAFE    Task              任务</span><br></pre></td></tr></table></figure>
+
+<p>文件类型名永远不在其中，所以「新建」路径不受影响。</p>
+<h3 id="四、起始页是个例外"><a href="#四、起始页是个例外" class="headerlink" title="四、起始页是个例外"></a>四、起始页是个例外</h3><p>Quartus 的起始页不是编译进二进制的资源，而是磁盘上一个 4 KB 的 HTML：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">&lt;Quartus&gt;\common\htdocs\sscq_home.html</span><br></pre></td></tr></table></figure>
+
+<p>这意味着它是<strong>唯一可以直接改源码</strong>的地方。把 <code>&lt;body&gt;</code> 里的文本节点替换成中文，DOM 结构和 class 名原样保留（按钮绑定靠 class），界面就变了：</p>
+<blockquote>
+<p>最近工程 &#x2F; 新建工程向导 &#x2F; 打开工程 &#x2F; 文档 &#x2F; 培训 &#x2F; 技术支持 &#x2F; 新特性 &#x2F; 通知</p>
+</blockquote>
+<p>因为改的是原始文件，安装时会先把它备份成 <code>sscq_home.html.q16orig</code>，卸载时再用备份还原。</p>
+<h2 id="实际效果"><a href="#实际效果" class="headerlink" title="实际效果"></a>实际效果</h2><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>主菜单与全部下拉项</td>
+<td>中文</td>
+</tr>
+<tr>
+<td>窗口标题、对话框标题与按钮</td>
+<td>中文</td>
+</tr>
+<tr>
+<td>静态标签、标签页、工具窗口标题</td>
+<td>中文</td>
+</tr>
+<tr>
+<td>Tasks 流程面板（含表头）</td>
+<td>中文</td>
+</tr>
+<tr>
+<td>起始页（磁贴与复选框）</td>
+<td>中文</td>
+</tr>
+<tr>
+<td>编译报告目录树、Hierarchy 表头</td>
+<td>中文</td>
+</tr>
+<tr>
+<td>文件类型列表、Options 分类、器件列表</td>
+<td><strong>英文（有意保留）</strong></td>
+</tr>
+<tr>
+<td>状态栏右侧的文件类型名</td>
+<td><strong>英文（自绘控件）</strong></td>
+</tr>
+</tbody></table>
+<h2 id="汉化局限性"><a href="#汉化局限性" class="headerlink" title="汉化局限性"></a>汉化局限性</h2><p>这一节是重点，因为它的边界比覆盖范围更值得说明。</p>
+<h3 id="1-树与列表条目无法汉化"><a href="#1-树与列表条目无法汉化" class="headerlink" title="1. 树与列表条目无法汉化"></a>1. 树与列表条目无法汉化</h3><p>不是没做，是做了会坏。前面已经说明：程序拿显示文本去查英文索引，中文名查不到就不执行。更糟的是它会<strong>静默失败</strong>——对话框正常关闭，什么也没发生，用户只会以为软件卡了。</p>
+<p>也试过两条绕路，都失败了：</p>
+<ul>
+<li><strong>影子文本</strong>：原文存进自定义 role，显示层放中文，让 <code>text()</code> 返回英文。对话框确实变成了完整中文，但「确定」仍然不建文件——诊断显示绝大部分读取根本不走 <code>text()</code>，而是直接读 <code>data(DisplayRole)</code>。</li>
+<li><strong>确认前还原</strong>：在 <code>QDialog::accept()</code> 里先换回英文再让宿主读取。结果对话框根本没关，说明失败发生在更早的「激活条目」阶段，走不到 accept。</li>
+</ul>
+<p>真要解决，只能改 <code>sys_mdb.dll</code> 里的名字表，那是二进制打补丁——不可维护、不可回退，杀毒软件必报，不做。</p>
+<h3 id="2-状态栏的文件类型名"><a href="#2-状态栏的文件类型名" class="headerlink" title="2. 状态栏的文件类型名"></a>2. 状态栏的文件类型名</h3><p>那个位置是自绘控件，直接把字符串画到像素上，既没有 <code>setText</code> 可以拦，也没有可拦截的绘制重载。同类还有 Tasks 顶部的流程下拉（按文本排序与选中）。</p>
+<h3 id="3-版本绑定"><a href="#3-版本绑定" class="headerlink" title="3. 版本绑定"></a>3. 版本绑定</h3><p>只在 16.0 x64 上实测通过。15.x &#x2F; 17.x &#x2F; 18.x 未验证：钩子按导出符号名解析，理论上兼容 Qt4 时代的版本，但函数签名可能不同，<strong>不保证可用</strong>。装错版本不会损坏安装，删掉 DLL 即可恢复。</p>
+<p>另外只对 <code>bin64</code>（64 位）生效，<code>bin</code> 目录（32 位）不适用。</p>
+<h3 id="4-本质是运行时替换，不是官方本地化"><a href="#4-本质是运行时替换，不是官方本地化" class="headerlink" title="4. 本质是运行时替换，不是官方本地化"></a>4. 本质是运行时替换，不是官方本地化</h3><p>没有语言切换菜单，没有翻译记忆，也没有官方术语表支撑。词条是按实际界面逐条整理的，专业术语的译法（比如 Fitter 译作「布局布线」、Assembler 译作「汇编器」）以常见教材习惯为准，未必与官方中文文档完全一致。</p>
+<h2 id="安装与回退"><a href="#安装与回退" class="headerlink" title="安装与回退"></a>安装与回退</h2><p>分发包解压后有六个文件：两份说明、一键安装、一键卸载、DLL 本体、效果截图。</p>
+<p>安装器会读系统卸载信息里的 <code>InstallLocation</code> 自动列出本机装过的 Quartus，选中即装；绿色版检测不到时，手动选 <code>bin64</code> 目录即可：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 图形界面：双击 3-一键安装.exe</span></span><br><span class="line"><span class="comment"># 命令行：静默安装到指定目录</span></span><br><span class="line"><span class="string">&quot;3-一键安装.exe&quot;</span> <span class="string">&quot;C:\altera\16.0\quartus\bin64&quot;</span> /q</span><br></pre></td></tr></table></figure>
+
+<p>回退同样简单：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 一键卸载（会自动还原起始页）</span></span><br><span class="line"><span class="string">&quot;4-一键卸载.exe&quot;</span> <span class="string">&quot;C:\altera\16.0\quartus\bin64&quot;</span> /q</span><br><span class="line"></span><br><span class="line"><span class="comment"># 或者直接删掉这一个文件</span></span><br><span class="line">del <span class="string">&quot;C:\altera\16.0\quartus\bin64\winmm.dll&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>卸载器只处理四个属于本补丁的文件，并且会先检查 DLL 内部标识串——不是本补丁生成的文件不会删，避免误伤。</p>
+<h2 id="仅供学习"><a href="#仅供学习" class="headerlink" title="仅供学习"></a>仅供学习</h2><p>本项目<strong>仅供个人学习与课程实验使用</strong>，不用于任何商业用途。</p>
+<ul>
+<li>不修改、不重新分发 Altera &#x2F; Intel 的任何二进制文件（起始页 HTML 的修改会在卸载时还原）；</li>
+<li>不绕过授权、不包含任何许可文件、不联网；</li>
+<li>所有词条为手工整理，与官方无关联，也不代表官方译法。</li>
+</ul>
+<p>如果你所在的环境需要长期中文界面，建议向官方反馈本地化需求，而不是依赖第三方补丁。</p>
+<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>这次汉化最值得记录的不是「翻了多少词条」，而是<strong>边界在哪里、为什么在那里</strong>。</p>
+<p>一开始我以为难点在覆盖率，后来发现真正的难点是：界面文本在 Qt4 里同时是「显示」和「身份」。凡是程序需要靠名字识别的条目，翻译就等于改协议——看起来能用，实际会把功能打断，而且是静默打断。</p>
+<p>所以最终的做法是分三层：能安全替换的直接替换；确认只做展示的走白名单；会参与匹配的一律保留英文，只在文档里说清楚为什么。</p>
+<p>至于那个「新建」对话框，它现在仍然是英文的。我把两次失败的尝试和调用栈都留在了记录里——不是为了证明做不到，而是下次有人想再试的时候，不用从零开始。</p>
+</div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/%E5%A4%B4%E5%83%8F.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Doglists</div><div class="author-info-description">Doglists的个人博客，分享CTF解题过程、网络安全工具教程和学习笔记</div><div class="site-data"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">8</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">4</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Doglists"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="mailto:1909140014@qq.com" target="_blank" title="1909140014@qq.com"><i class="fas fa-envelope" style="color: #4a7dbe;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>Announcement</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>Recent Posts</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/02/Quartus-Hanhua-Update/" title="Quartus 汉化补丁更新：报错助手与工程跟随">Quartus 汉化补丁更新：报错助手与工程跟随</a><time datetime="2026-12-02T05:45:00.000Z" title="Created 2026-12-02 13:45:00">2026-12-02</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/03/23/Kali-Linux/" title="Kali Linux 虚拟机安装避坑指南">Kali Linux 虚拟机安装避坑指南</a><time datetime="2026-03-23T12:15:00.000Z" title="Created 2026-03-23 20:15:00">2026-03-23</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/03/09/TrueCrypt/" title="TrueCrypt 开源磁盘加密完全指南">TrueCrypt 开源磁盘加密完全指南</a><time datetime="2026-03-09T10:35:20.000Z" title="Created 2026-03-09 18:35:20">2026-03-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/03/07/Winhex/" title="WinHex 十六进制编辑器完全指南">WinHex 十六进制编辑器完全指南</a><time datetime="2026-03-07T04:14:33.000Z" title="Created 2026-03-07 12:14:33">2026-03-07</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/03/06/Wireshark/" title="Wireshark 网络抓包与分析完全指南">Wireshark 网络抓包与分析完全指南</a><time datetime="2026-03-06T02:24:11.000Z" title="Created 2026-03-06 10:24:11">2026-03-06</time></div></div></div></div><div class="card-widget card-tags"><div class="item-headline"><i class="fas fa-tags"></i><span>Tags</span></div><div class="card-tag-cloud"><a href="/tags/%E5%B7%A5%E5%85%B7%E4%BD%BF%E7%94%A8/" style="font-size: 1.23em; color: #999ea6">工具使用</a> <a href="/tags/%E7%BD%91%E7%BB%9C%E5%AE%89%E5%85%A8/" style="font-size: 1.5em; color: #99a9bf">网络安全</a> <a href="/tags/CTF/" style="font-size: 1.37em; color: #99a4b2">CTF</a> <a href="/tags/%E9%80%86%E5%90%91%E5%B7%A5%E7%A8%8B/" style="font-size: 1.1em; color: #999">逆向工程</a></div></div><div class="card-widget card-archives">
+    <div class="item-headline">
+      <i class="fas fa-archive"></i>
+      <span>Archives</span>
+      
+    </div>
+  
+    <ul class="card-archive-list">
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2026/12/">
+            <span class="card-archive-list-date">
+              December 2026
+            </span>
+            <span class="card-archive-list-count">1</span>
+          </a>
+        </li>
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2026/03/">
+            <span class="card-archive-list-date">
+              March 2026
+            </span>
+            <span class="card-archive-list-count">4</span>
+          </a>
+        </li>
+      
+        <li class="card-archive-list-item">
+          <a class="card-archive-list-link" href="/archives/2026/02/">
+            <span class="card-archive-list-date">
+              February 2026
+            </span>
+            <span class="card-archive-list-count">3</span>
+          </a>
+        </li>
+      
+    </ul>
+  </div><div class="card-widget card-webinfo"><div class="item-headline"><i class="fas fa-chart-line"></i><span>Website Info</span></div><div class="webinfo"><div class="webinfo-item"><div class="item-name">Article Count :</div><div class="item-count">8</div></div><div class="webinfo-item"><div class="item-name">Unique Visitors :</div><div class="item-count" id="busuanzi_value_site_uv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">Page Views :</div><div class="item-count" id="busuanzi_value_site_pv"><i class="fa-solid fa-spinner fa-spin"></i></div></div><div class="webinfo-item"><div class="item-name">Last Update :</div><div class="item-count" id="last-push-date" data-lastPushDate="2026-12-02T07:18:53.855Z"><i class="fa-solid fa-spinner fa-spin"></i></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Doglists</span><span class="framework-info"><span>Framework </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.1</a><span class="footer-separator">|</span><span>Theme </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.4</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="darkmode" type="button" title="Toggle Between Light and Dark Mode"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="Toggle Between Single-column and Double-column"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Settings"><i class="fas fa-cog fa-spin"></i></button><button id="go-up" type="button" title="Back to Top"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div id="back-to-top"><a href="javascript:;" title="回到顶部"><i class="fas fa-arrow-up"></i></a></div><div><script src="/js/utils.js?v=5.5.4"></script><script src="/js/main.js?v=5.5.4"></script><div class="js-pjax"></div><script id="canvas_nest" defer="defer" color="255,255,255" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-nest.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">Search</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  Loading Database</span></div><div class="local-search-input"><input placeholder="Search for Posts" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.5.4"></script></div></div><script>(() => {
+  const backToTopBtn = document.getElementById('back-to-top');
+  
+  // Show/hide button based on scroll position
+  const toggleBackToTop = () => {
+    if (window.scrollY > 300) {
+      backToTopBtn.classList.add('show');
+    } else {
+      backToTopBtn.classList.remove('show');
+    }
+  };
+  
+  // Smooth scroll to top
+  backToTopBtn.addEventListener('click', () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  });
+  
+  // Listen for scroll events
+  window.addEventListener('scroll', toggleBackToTop, { passive: true });
+  
+  // Initial check
+  toggleBackToTop();
+  
+  // Handle PJAX navigation
+  document.addEventListener('pjax:complete', () => {
+    toggleBackToTop();
+    backToTopBtn.addEventListener('click', () => {
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    });
+  });
+})()</script></body></html>

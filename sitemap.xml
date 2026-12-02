@@ -2,16 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
-    <loc>https://doglists.github.io/2026/11/28/Quartus-16-Hanhua/</loc>
-    
-    <lastmod>2026-12-02</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
-    <loc>https://doglists.github.io/2026/11/30/Quartus-Hanhua-v1.1/</loc>
+    <loc>https://doglists.github.io/quartus-v1-0/index.html</loc>
     
     <lastmod>2026-12-02</lastmod>
     
@@ -21,6 +12,15 @@
   
   <url>
     <loc>https://doglists.github.io/2026/12/02/Quartus-Hanhua-Update/</loc>
+    
+    <lastmod>2026-12-02</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://doglists.github.io/quartus-v1-1/index.html</loc>
     
     <lastmod>2026-12-02</lastmod>
     
