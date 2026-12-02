@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Quartus 汉化补丁更新：报错助手与工程跟随 | Doglists's Blog - CTF与网络安全学习笔记</title><meta name="author" content="Doglists"><meta name="copyright" content="Doglists"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#0d0d0d"><meta name="description" content="Quartus Prime 16.0 汉化补丁的一次较大更新：新增只读报错助手、错误码中文说明、工程自动跟随与托盘，并记录一次「新建文件闪退」的排查过程。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Quartus 汉化补丁更新：报错助手与工程跟随">
+<meta property="og:url" content="https://doglists.github.io/2026/12/02/Quartus-Hanhua-Update/index.html">
+<meta property="og:site_name" content="Doglists&#39;s Blog - CTF与网络安全学习笔记">
+<meta property="og:description" content="Quartus Prime 16.0 汉化补丁的一次较大更新：新增只读报错助手、错误码中文说明、工程自动跟随与托盘，并记录一次「新建文件闪退」的排查过程。">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://doglists.github.io/img/%E5%A4%B4%E5%83%8F.jpg">
+<meta property="article:published_time" content="2026-12-02T05:45:00.000Z">
+<meta property="article:modified_time" content="2026-12-02T05:39:41.762Z">
+<meta property="article:author" content="Doglists">
+<meta property="article:tag" content="工具使用">
+<meta property="article:tag" content="逆向工程">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://doglists.github.io/img/%E5%A4%B4%E5%83%8F.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Quartus 汉化补丁更新：报错助手与工程跟随",
+  "url": "https://doglists.github.io/2026/12/02/Quartus-Hanhua-Update/",
+  "image": "https://doglists.github.io/img/%E5%A4%B4%E5%83%8F.jpg",
+  "datePublished": "2026-12-02T05:45:00.000Z",
+  "dateModified": "2026-12-02T05:39:41.762Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Doglists",
+      "url": "https://Doglists.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://doglists.github.io/2026/12/02/Quartus-Hanhua-Update/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//fonts.googleapis.com" crossorigin=""/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.4"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai:wght@300;400;500;600;700&amp;display=swap" media="print" onload="this.media='all'"><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"No results found for: ${query}","hits_stats":"${hits} articles found"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: 'Copy Successful',
+    error: 'Copy Failed',
+    noSupport: 'Browser Not Supported'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: 'Just now',
+    min: 'minutes ago',
+    hour: 'hours ago',
+    day: 'days ago',
+    month: 'months ago'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: 'Load More'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Quartus 汉化补丁更新：报错助手与工程跟随',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><style>#back-to-top {
+  position: fixed;
+  bottom: 40px;
+  right: 40px;
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+#back-to-top.show {
+  opacity: 1;
+  visibility: visible;
+}
+#back-to-top a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  background: var(--btn-bg);
+  color: var(--btn-color);
+  border-radius: 8px;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: all 0.3s ease;
+}
+#back-to-top a:hover {
+  background: var(--btn-hover-bg);
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+#back-to-top i {
+  font-size: 20px;
+}
+@media (max-width: 768px) {
+  #back-to-top {
+    bottom: 20px;
+    right: 20px;
+  }
+  #back-to-top a {
+    width: 44px;
+    height: 44px;
+  }
+}</style><meta name="generator" content="Hexo 8.1.1"></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/%E5%A4%B4%E5%83%8F.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">9</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">4</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/quartus/"><i class="fa-fw fas fa-microchip"></i><span> Quartus</span></a></div><div class="menus_item"><a class="site-page" href="/link"><i class="fa-fw fas fa-link"></i><span> Friends</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Doglists's Blog - CTF与网络安全学习笔记</span></a><a class="nav-page-title" href="/"><span class="site-name">Quartus 汉化补丁更新：报错助手与工程跟随</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  Back to Home</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> Search</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/quartus/"><i class="fa-fw fas fa-microchip"></i><span> Quartus</span></a></div><div class="menus_item"><a class="site-page" href="/link"><i class="fa-fw fas fa-link"></i><span> Friends</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Quartus 汉化补丁更新：报错助手与工程跟随</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" datetime="2026-12-02T05:45:00.000Z" title="Created 2026-12-02 13:45:00">2026-12-02</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" datetime="2026-12-02T05:39:41.762Z" title="Updated 2026-12-02 13:39:41">2026-12-02</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">Post Views:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p align="right">把错误翻译成能看懂的话，比把菜单翻译成中文更难。</p>
+
+<p>上一篇写的是界面汉化的原理和边界——哪些能翻、哪些一翻就坏。<br>这次更新换个方向：<strong>界面之外，编译报错怎么办。</strong></p>
+<p>Quartus 的报错是英文的，而且很长。一个 <code>Error (12006)</code> 后面往往跟着三行说明和一段「去官网知识库搜索」的提示。对刚接触 FPGA 的人来说，真正难的不是修 bug，而是先弄明白它在说什么。</p>
+<h2 id="新增了什么"><a href="#新增了什么" class="headerlink" title="新增了什么"></a>新增了什么</h2><table>
+<thead>
+<tr>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>报错助手</td>
+<td>独立小程序，读 Quartus 生成的报告，用中文解释错误码</td>
+</tr>
+<tr>
+<td>错误码词表</td>
+<td>58 条高频错误，含「常见原因」和「处理建议」</td>
+</tr>
+<tr>
+<td>全量检索</td>
+<td>14,916 条官方报文入库，可按编号或关键字查</td>
+</tr>
+<tr>
+<td>工程自动跟随</td>
+<td>从窗口标题识别当前工程，切换工程自动更新</td>
+</tr>
+<tr>
+<td>托盘常驻</td>
+<td>不占任务栏，双击图标随时查看</td>
+</tr>
+<tr>
+<td>未收录收集</td>
+<td>遇到词表外的错误码自动记清单，便于后续补齐</td>
+</tr>
+</tbody></table>
+<h2 id="为什么不做进界面"><a href="#为什么不做进界面" class="headerlink" title="为什么不做进界面"></a>为什么不做进界面</h2><p>第一反应当然是「在 Messages 面板里直接显示中文」。我试过两种做法，都失败了。</p>
+<p><strong>第一种：悬停提示。</strong> 给每条消息挂 tooltip，鼠标停上去显示中文。实现很直接——在设置文本时顺手 <code>setToolTip()</code>。结果编译时 Quartus 卡住并退出：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">出错模块: MSVCR120.dll</span><br><span class="line">异常代码: 0xc0000409   ← 栈缓冲区溢出保护</span><br></pre></td></tr></table></figure>
+
+<p>原因是 <code>setToolTip</code> 内部要走 <code>setData</code> → 触发 <code>dataChanged</code> → 视图重绘。编译时消息成百上千条连续写入，重绘被放大成风暴。<strong>在批量更新的路径里改模型，哪怕改的是无关的 role，也会引发重绘。</strong></p>
+<p><strong>第二种：只读。</strong> 钩 <code>data(col, ToolTipRole)</code>，只在悬停时才返回中文，不写模型。思路是对的，但没等到验证就先不要发了——上一次的教训是「没在真实场景里跑过的东西不进包」。</p>
+<p>最后选了外部方案：<strong>独立进程只读报告文件</strong>。它崩了不影响 Quartus，Quartus 崩了也不关它的事。代价是多一个进程，收益是零风险。</p>
+<h2 id="报错助手怎么工作"><a href="#报错助手怎么工作" class="headerlink" title="报错助手怎么工作"></a>报错助手怎么工作</h2><p>Quartus 每次编译都会把报文写进工程目录：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">&lt;工程&gt;\output_files\*.map.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.fit.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.flow.rpt</span><br></pre></td></tr></table></figure>
+
+<p>助手每 1.5 秒检查这些文件的大小和时间戳，变了才重新解析，抽出 <code>Error</code> &#x2F; <code>Critical Warning</code> 行，按错误码查表。</p>
+<p>几个刻意的设计：</p>
+<p><strong>只认本次结果。</strong> 启动时记录时间戳，只解析之后写出的报告。刚打开工程时不会拿上次编译的旧报错来打扰你。</p>
+<p><strong>只列错误。</strong> <code>Warning</code> 和 <code>Info</code> 不列，<code>Peak virtual memory</code>、<code>Elapsed time</code> 这类统计行也过滤掉——它们以 <code>Error:</code> 开头，但根本不是错误。</p>
+<p><strong>显示位置。</strong> 每条给「错误码 + 中文 + 文件(行号)」，不显示来源文件：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">◆ 错误 10170（多处）</span><br><span class="line">   中文：Verilog 语法错误：编译器读到某个词时发现句子不完整或接不上。</span><br><span class="line">   原因：最常见——上一行少了分号；begin/end 不配对；else 前面没有 if。</span><br><span class="line">   建议：看它「期望」什么…先修最早报的那个错。</span><br><span class="line">   · Classtest3.v(71) — near text: &quot;else&quot;; expecting &quot;&lt;=&quot;, or &quot;=&quot;.</span><br><span class="line">   · Classtest3.v(89) — near text: &quot;endmodule&quot;; expecting &quot;end&quot;.</span><br></pre></td></tr></table></figure>
+
+<p>同一个错误码在多处出现时只写一次中文，下面列位置——否则同一段解释会重复三四遍。</p>
+<h2 id="一次真实的翻车"><a href="#一次真实的翻车" class="headerlink" title="一次真实的翻车"></a>一次真实的翻车</h2><p>更新发布后，有反馈：<strong>新建 Verilog 文件时 Quartus 直接闪退。</strong></p>
+<p>排查过程值得写下来，因为结论和我最初的判断完全相反。</p>
+<p>第一反应是「条目又被翻译了」。截图一看——新建对话框里的树仍然是英文：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">New Quartus Prime Project</span><br><span class="line">  Design Files</span><br><span class="line">    Verilog HDL File</span><br></pre></td></tr></table></figure>
+
+<p>翻译没有碰它。真正的变量是另一处改动：为了让悬停提示能读到英文原文，我把 <code>QTreeWidgetItem::text()</code> 的钩子从「仅诊断」改成了<strong>常驻</strong>。</p>
+<p>这个钩子每次读取条目文本都会执行。而 <code>sys_mdb</code> 在「新建」确认时正好要读条目文本，于是进入我们的钩子；钩子在 <code>text()</code> 内部又调用了 <code>data()</code> &#x2F; <code>QVariant::toString()</code>——<strong>重入</strong>，宿主抛异常，弹出「Sorry! The Quartus Prime software quit unexpectedly」。</p>
+<p>把它恢复成仅诊断模式，问题消失。</p>
+<p>教训很明确：<strong>读接口的钩子也可能有副作用。</strong> <code>text()</code> 看起来是纯读取，但它在 Qt 内部并不是叶子函数；在它里面再调 Qt 接口，就等于在别人的栈上再开一层。这类钩子要么完全无副作用，要么不装。</p>
+<p>顺带纠正我自己一个判断错误：我最初用「有没有生成 <code>.v</code> 文件」来判断新建是否成功，结果连原生 Quartus 都”没生成”——因为<strong>新文件要保存才落盘</strong>。这个错误的判据让我一度以为问题不在补丁。</p>
+<h2 id="词表怎么长大"><a href="#词表怎么长大" class="headerlink" title="词表怎么长大"></a>词表怎么长大</h2><p>58 条不可能覆盖所有报错。所以加了一个机制：<strong>遇到词表外的错误码，自动记下来。</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">%LOCALAPPDATA%\q16errwatch\unknown_codes.tsv</span><br><span class="line">12153	Can&#x27;t place no-fit pin	demo.map.rpt	2026-11-30 11:36</span><br></pre></td></tr></table></figure>
+
+<p>行格式是「编号 &#x2F; 摘要 &#x2F; 来源 &#x2F; 时间」。攒一批导出来，按 <code>msg_index.xml</code> 里的官方模板逐条写成通俗中文，再重新生成词表。</p>
+<p>这样词表是跟着<strong>实际使用</strong>长的，而不是凭感觉猜哪些错误重要。</p>
+<h2 id="已知局限"><a href="#已知局限" class="headerlink" title="已知局限"></a>已知局限</h2><p><strong>树与列表条目仍然无法汉化。</strong> 原因上一篇写过：<code>sys_mdb</code> 用显示文本查英文索引，中文名查不到就不执行，某些路径还会直接崩。这是设计上的硬边界，不是工作量问题。</p>
+<p><strong>只覆盖 Standard 16.0 x64。</strong> 钩子按导出符号名解析，理论上兼容 Qt4 时代的版本，但函数签名可能不同，不保证可用。装错版本不会损坏安装，删掉 DLL 即恢复。</p>
+<p><strong>报错助手只读报告，不读编译过程。</strong> 编译中途看不到变化，报告写完之后才会更新。</p>
+<h2 id="怎么更新"><a href="#怎么更新" class="headerlink" title="怎么更新"></a>怎么更新</h2><p>覆盖 <code>bin64\winmm.dll</code> 即可；报错助手是独立文件，放在 <code>bin64\q16_errwatch.exe</code>，删掉它功能就停用，Quartus 那边不会报错。</p>
+<p>完整的安装、回退和在线速查在项目页：<a href="/quartus/">Quartus 汉化补丁</a>。</p>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>这次更新最花时间的不是写代码，是<strong>判断哪些东西不该做</strong>：悬停提示不该做进界面，<code>text()</code> 不该常驻，条目文本不该翻译。</p>
+<p>工具的价值不在于它能改多少，而在于改完之后，你还敢不敢用它跑一次正式的编译。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>Author: </span><span class="post-copyright-info"><a href="https://Doglists.github.io">Doglists</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>Link: </span><span class="post-copyright-info"><a href="https://doglists.github.io/2026/12/02/Quartus-Hanhua-Update/">https://doglists.github.io/2026/12/02/Quartus-Hanhua-Update/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>Copyright Notice: </span><span class="post-copyright-info">All articles on this blog are licensed under <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> unless otherwise stated.</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E9%80%86%E5%90%91%E5%B7%A5%E7%A8%8B/">逆向工程</a><a class="post-meta__tags" href="/tags/%E5%B7%A5%E5%85%B7%E4%BD%BF%E7%94%A8/">工具使用</a></div><div class="post-share"><div class="social-share" data-image="/img/%E5%A4%B4%E5%83%8F.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/11/28/Quartus-16-Hanhua/" title="Quartus Prime 16.0 界面汉化实践"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">Next</div><div class="info-item-2">Quartus Prime 16.0 界面汉化实践</div></div><div class="info-2"><div class="info-item-1">工欲善其事，必先利其器。 —— 《论语·卫灵公》  为什么要汉化 QuartusQuartus Prime 是 FPGA 开发绕不开的工具，但它的界面只有英文。课程实验里，同学最常问的不是时序约束怎么写，而是「Compile Design 是哪一项」「Fitter 是干什么的」。菜单能靠位置记住，对话框里的按钮和提示就不行了。 官方没有中文语言包，网上流传的汉化版本大多年代久远、只覆盖菜单栏，而且改的是原始安装文件，出问题很难还原。于是就有了这个项目：不改动任何原始安装文件，用一个代理 DLL 在运行时替换界面文本，卸载即完全复原。 当前版本基于 Quartus Prime Standard Edition 16.0.0.211（x64），词库 1612 条、19 个文本上下文。 不能改原文件，那就换一种加载方式Windows 加载 DLL 时有一个固定顺序：程序所在目录优先于系统目录。也就是说，只要在 bin64 里放一个同名的 winmm.dll，程序就会加载我们的版本，而不是 C:\Windows\System32 下的那个。 winmm.dll 这个选择不是随意定的。它是...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>Related Articles</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/11/28/Quartus-16-Hanhua/" title="Quartus Prime 16.0 界面汉化实践"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-11-28</div><div class="info-item-2">Quartus Prime 16.0 界面汉化实践</div></div><div class="info-2"><div class="info-item-1">工欲善其事，必先利其器。 —— 《论语·卫灵公》  为什么要汉化 QuartusQuartus Prime 是 FPGA 开发绕不开的工具，但它的界面只有英文。课程实验里，同学最常问的不是时序约束怎么写，而是「Compile Design 是哪一项」「Fitter 是干什么的」。菜单能靠位置记住，对话框里的按钮和提示就不行了。 官方没有中文语言包，网上流传的汉化版本大多年代久远、只覆盖菜单栏，而且改的是原始安装文件，出问题很难还原。于是就有了这个项目：不改动任何原始安装文件，用一个代理 DLL 在运行时替换界面文本，卸载即完全复原。 当前版本基于 Quartus Prime Standard Edition 16.0.0.211（x64），词库 1612 条、19 个文本上下文。 不能改原文件，那就换一种加载方式Windows 加载 DLL 时有一个固定顺序：程序所在目录优先于系统目录。也就是说，只要在 bin64 里放一个同名的 winmm.dll，程序就会加载我们的版本，而不是 C:\Windows\System32 下的那个。 winmm.dll 这个选择不是随意定的。它是...</div></div></div></a><a class="pagination-related" href="/2026/03/23/Kali-Linux/" title="Kali Linux 虚拟机安装避坑指南"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-03-23</div><div class="info-item-2">Kali Linux 虚拟机安装避坑指南</div></div><div class="info-2"><div class="info-item-1">千篇一律的「下一步」教程看腻了？这篇让你少走三年弯路。  准备工作宿主机配置   用途 最低 推荐    学习 4核 &#x2F; 8GB RAM &#x2F; 60GB 6核+ &#x2F; 16GB+ &#x2F; 120GB+   开发 8核 &#x2F; 16GB RAM 12核+ &#x2F; 32GB+    ⚠️ 低于 4GB RAM 别装，会卡到你怀疑人生。  虚拟机软件选择   宿主机 推荐 原因    Windows VMware Workstation Pro 快照稳定、USB 支持好   macOS (ARM) VMware Fusion &#x2F; UTM VirtualBox 不支持 ARM   Linux VMware &#x2F; VirtualBox &#x2F; QEMU 随意   下载与校验官网：https://www.kali.org/get-kali/    镜像类型 适用场景 大小    ISO 全新安装、自定义分区 ~4GB   VMWare&#x2F;VirtualBox 镜像 开箱即用（推荐） ~12GB   Weekly bu...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/%E5%A4%B4%E5%83%8F.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Doglists</div><div class="author-info-description">Doglists的个人博客，分享CTF解题过程、网络安全工具教程和学习笔记</div><div class="site-data"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">9</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">4</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Doglists"><i class="fab fa-github"></i><span>Follow Me</span></a><div class="card-info-social-icons"><a class="social-icon" href="mailto:1909140014@qq.com" target="_blank" title="1909140014@qq.com"><i class="fas fa-envelope" style="color: #4a7dbe;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>Announcement</span></div><div class="announcement_content">This is my Blog</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>Contents</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B0%E5%A2%9E%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-number">1.</span> <span class="toc-text">新增了什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E5%81%9A%E8%BF%9B%E7%95%8C%E9%9D%A2"><span class="toc-number">2.</span> <span class="toc-text">为什么不做进界面</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8A%A5%E9%94%99%E5%8A%A9%E6%89%8B%E6%80%8E%E4%B9%88%E5%B7%A5%E4%BD%9C"><span class="toc-number">3.</span> <span class="toc-text">报错助手怎么工作</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E6%AC%A1%E7%9C%9F%E5%AE%9E%E7%9A%84%E7%BF%BB%E8%BD%A6"><span class="toc-number">4.</span> <span class="toc-text">一次真实的翻车</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AF%8D%E8%A1%A8%E6%80%8E%E4%B9%88%E9%95%BF%E5%A4%A7"><span class="toc-number">5.</span> <span class="toc-text">词表怎么长大</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B7%B2%E7%9F%A5%E5%B1%80%E9%99%90"><span class="toc-number">6.</span> <span class="toc-text">已知局限</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E4%B9%88%E6%9B%B4%E6%96%B0"><span class="toc-number">7.</span> <span class="toc-text">怎么更新</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%80%E5%90%8E"><span class="toc-number">8.</span> <span class="toc-text">最后</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>Recent Posts</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/02/Quartus-Hanhua-Update/" title="Quartus 汉化补丁更新：报错助手与工程跟随">Quartus 汉化补丁更新：报错助手与工程跟随</a><time datetime="2026-12-02T05:45:00.000Z" title="Created 2026-12-02 13:45:00">2026-12-02</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/28/Quartus-16-Hanhua/" title="Quartus Prime 16.0 界面汉化实践">Quartus Prime 16.0 界面汉化实践</a><time datetime="2026-11-28T01:00:00.000Z" title="Created 2026-11-28 09:00:00">2026-11-28</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/03/23/Kali-Linux/" title="Kali Linux 虚拟机安装避坑指南">Kali Linux 虚拟机安装避坑指南</a><time datetime="2026-03-23T12:15:00.000Z" title="Created 2026-03-23 20:15:00">2026-03-23</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/03/09/TrueCrypt/" title="TrueCrypt 开源磁盘加密完全指南">TrueCrypt 开源磁盘加密完全指南</a><time datetime="2026-03-09T10:35:20.000Z" title="Created 2026-03-09 18:35:20">2026-03-09</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/03/07/Winhex/" title="WinHex 十六进制编辑器完全指南">WinHex 十六进制编辑器完全指南</a><time datetime="2026-03-07T04:14:33.000Z" title="Created 2026-03-07 12:14:33">2026-03-07</time></div></div></div></div></div></div></main><footer id="footer"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Doglists</span><span class="framework-info"><span>Framework </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.1</a><span class="footer-separator">|</span><span>Theme </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.4</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Reading Mode"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="Toggle Between Light and Dark Mode"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="Toggle Between Single-column and Double-column"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Settings"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table of Contents"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="Back to Top"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div id="back-to-top"><a href="javascript:;" title="回到顶部"><i class="fas fa-arrow-up"></i></a></div><div><script src="/js/utils.js?v=5.5.4"></script><script src="/js/main.js?v=5.5.4"></script><div class="js-pjax"></div><script id="canvas_nest" defer="defer" color="255,255,255" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-nest.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">Search</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  Loading Database</span></div><div class="local-search-input"><input placeholder="Search for Posts" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.5.4"></script></div></div><script>(() => {
+  const backToTopBtn = document.getElementById('back-to-top');
+  
+  // Show/hide button based on scroll position
+  const toggleBackToTop = () => {
+    if (window.scrollY > 300) {
+      backToTopBtn.classList.add('show');
+    } else {
+      backToTopBtn.classList.remove('show');
+    }
+  };
+  
+  // Smooth scroll to top
+  backToTopBtn.addEventListener('click', () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  });
+  
+  // Listen for scroll events
+  window.addEventListener('scroll', toggleBackToTop, { passive: true });
+  
+  // Initial check
+  toggleBackToTop();
+  
+  // Handle PJAX navigation
+  document.addEventListener('pjax:complete', () => {
+    toggleBackToTop();
+    backToTopBtn.addEventListener('click', () => {
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    });
+  });
+})()</script></body></html>
