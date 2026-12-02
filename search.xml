@@ -7,6 +7,122 @@
 <h1 id="Hello-World-Hello-Doglists"><a href="#Hello-World-Hello-Doglists" class="headerlink" title="Hello World!Hello Doglists!"></a>Hello World!Hello Doglists!</h1>]]></content>
   </entry>
   <entry>
+    <title>Quartus 汉化补丁更新：报错助手与工程跟随</title>
+    <url>/2026/12/02/Quartus-Hanhua-Update/</url>
+    <content><![CDATA[<p align="right">把错误翻译成能看懂的话，比把菜单翻译成中文更难。</p>
+
+<p><sub>版本号指补丁本身，与 Quartus 版本无关。</sub></p>
+<p>上一篇写的是界面汉化的原理和边界——哪些能翻、哪些一翻就坏。<br>这次更新换个方向：<strong>界面之外，编译报错怎么办。</strong></p>
+<p>Quartus 的报错是英文的，而且很长。一个 <code>Error (12006)</code> 后面往往跟着三行说明和一段「去官网知识库搜索」的提示。对刚接触 FPGA 的人来说，真正难的不是修 bug，而是先弄明白它在说什么。</p>
+<h2 id="只想装的话，看这一节"><a href="#只想装的话，看这一节" class="headerlink" title="只想装的话，看这一节"></a>只想装的话，看这一节</h2><p><strong>下载</strong>：<a href="/download/Quartus16-Hanhua-v1.2.zip">Quartus16-汉化补丁 v1.2</a>（896 KB）</p>
+<p>三步装完：</p>
+<ol>
+<li>解压，双击 <code>3-一键安装.exe</code>，它会自动找到 <code>...\quartus\bin64</code>；</li>
+<li>打开 Quartus，界面就是中文；报错助手随 Quartus 自动启动，关掉 Quartus 它自己退出；</li>
+<li>不想要了，双击 <code>4-一键卸载.exe</code>；或者直接删掉 <code>bin64\winmm.dll</code>，功能立即消失。</li>
+</ol>
+<p>适用 Quartus Prime 16.0 Standard x64。装错版本不会损坏安装，删掉 DLL 即恢复原状。</p>
+<hr>
+<h2 id="新增了什么"><a href="#新增了什么" class="headerlink" title="新增了什么"></a>新增了什么</h2><table>
+<thead>
+<tr>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>报错助手</td>
+<td>独立小程序，读 Quartus 生成的报告，用中文解释错误码</td>
+</tr>
+<tr>
+<td>错误码词表</td>
+<td>58 条高频错误，含「常见原因」和「处理建议」</td>
+</tr>
+<tr>
+<td>全量检索</td>
+<td>14,916 条官方报文入库，可按编号或关键字查</td>
+</tr>
+<tr>
+<td>工程自动跟随</td>
+<td>从窗口标题识别当前工程，切换工程自动更新</td>
+</tr>
+<tr>
+<td>托盘常驻</td>
+<td>不占任务栏，双击图标随时查看</td>
+</tr>
+<tr>
+<td>未收录收集</td>
+<td>遇到词表外的错误码自动记清单，便于后续补齐</td>
+</tr>
+</tbody></table>
+<h2 id="为什么不做进界面"><a href="#为什么不做进界面" class="headerlink" title="为什么不做进界面"></a>为什么不做进界面</h2><p>第一反应当然是「在 Messages 面板里直接显示中文」。我试过两种做法，都失败了。</p>
+<p><strong>第一种：悬停提示。</strong> 给每条消息挂 tooltip，鼠标停上去显示中文。实现很直接——在设置文本时顺手 <code>setToolTip()</code>。结果编译时 Quartus 卡住并退出：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">出错模块: MSVCR120.dll</span><br><span class="line">异常代码: 0xc0000409   ← 栈缓冲区溢出保护</span><br></pre></td></tr></table></figure>
+
+<p>原因是 <code>setToolTip</code> 内部要走 <code>setData</code> → 触发 <code>dataChanged</code> → 视图重绘。编译时消息成百上千条连续写入，重绘被放大成风暴。<strong>在批量更新的路径里改模型，哪怕改的是无关的 role，也会引发重绘。</strong></p>
+<p><strong>第二种：只读。</strong> 钩 <code>data(col, ToolTipRole)</code>，只在悬停时才返回中文，不写模型。思路是对的，但没等到验证就先不要发了——上一次的教训是「没在真实场景里跑过的东西不进包」。</p>
+<p>最后选了外部方案：<strong>独立进程只读报告文件</strong>。它崩了不影响 Quartus，Quartus 崩了也不关它的事。代价是多一个进程，收益是零风险。</p>
+<h2 id="报错助手怎么工作"><a href="#报错助手怎么工作" class="headerlink" title="报错助手怎么工作"></a>报错助手怎么工作</h2><p>Quartus 每次编译都会把报文写进工程目录：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;工程&gt;\output_files\*.map.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.fit.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.flow.rpt</span><br></pre></td></tr></table></figure>
+
+<p>助手每 1.5 秒检查这些文件的大小和时间戳，变了才重新解析，抽出 <code>Error</code> &#x2F; <code>Critical Warning</code> 行，按错误码查表。</p>
+<p>几个刻意的设计：</p>
+<p><strong>只认本次结果。</strong> 启动时记录时间戳，只解析之后写出的报告。刚打开工程时不会拿上次编译的旧报错来打扰你。</p>
+<p><strong>只列错误。</strong> <code>Warning</code> 和 <code>Info</code> 不列，<code>Peak virtual memory</code>、<code>Elapsed time</code> 这类统计行也过滤掉——它们以 <code>Error:</code> 开头，但根本不是错误。</p>
+<p><strong>显示位置。</strong> 每条给「错误码 + 中文 + 文件(行号)」，不显示来源文件：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">◆ 错误 10170（多处）</span><br><span class="line">   中文：Verilog 语法错误：编译器读到某个词时发现句子不完整或接不上。</span><br><span class="line">   原因：最常见——上一行少了分号；begin/end 不配对；else 前面没有 if。</span><br><span class="line">   建议：看它「期望」什么…先修最早报的那个错。</span><br><span class="line">   · Classtest3.v(71) — near text: &quot;else&quot;; expecting &quot;&lt;=&quot;, or &quot;=&quot;.</span><br><span class="line">   · Classtest3.v(89) — near text: &quot;endmodule&quot;; expecting &quot;end&quot;.</span><br></pre></td></tr></table></figure>
+
+<p>同一个错误码在多处出现时只写一次中文，下面列位置——否则同一段解释会重复三四遍。</p>
+<h2 id="新建文件为什么会闪退"><a href="#新建文件为什么会闪退" class="headerlink" title="新建文件为什么会闪退"></a>新建文件为什么会闪退</h2><p>更新发布后，有反馈：<strong>新建 Verilog 文件时 Quartus 直接闪退。</strong></p>
+<p>排查过程值得写下来，因为结论和我最初的判断完全相反。</p>
+<p>第一反应是「条目又被翻译了」。截图一看——新建对话框里的树仍然是英文：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">New Quartus Prime Project</span><br><span class="line">  Design Files</span><br><span class="line">    Verilog HDL File</span><br></pre></td></tr></table></figure>
+
+<p>翻译没有碰它。真正的变量是另一处改动：为了让悬停提示能读到英文原文，我把 <code>QTreeWidgetItem::text()</code> 的钩子从「仅诊断」改成了<strong>常驻</strong>。</p>
+<p>这个钩子每次读取条目文本都会执行。而 <code>sys_mdb</code> 在「新建」确认时正好要读条目文本，于是进入我们的钩子；钩子在 <code>text()</code> 内部又调用了 <code>data()</code> &#x2F; <code>QVariant::toString()</code>——<strong>重入</strong>，宿主抛异常，弹出「Sorry! The Quartus Prime software quit unexpectedly」。</p>
+<p>把它恢复成仅诊断模式，问题消失。</p>
+<p>教训很明确：<strong>读接口的钩子也可能有副作用。</strong> <code>text()</code> 看起来是纯读取，但它在 Qt 内部并不是叶子函数；在它里面再调 Qt 接口，就等于在别人的栈上再开一层。这类钩子要么完全无副作用，要么不装。</p>
+<p>顺带纠正我自己一个判断错误：我最初用「有没有生成 <code>.v</code> 文件」来判断新建是否成功，结果连原生 Quartus 都”没生成”——因为<strong>新文件要保存才落盘</strong>。这个错误的判据让我一度以为问题不在补丁。</p>
+<h2 id="未收录的错误码怎么处理"><a href="#未收录的错误码怎么处理" class="headerlink" title="未收录的错误码怎么处理"></a>未收录的错误码怎么处理</h2><p>14,916 条全量翻译不现实，机器直译的错误率高到没法看（”instantiate” 会被译成”实例化”，<br>但学生看不懂”实例化”是什么）。所以只人工写高频的，其余靠使用中积累。</p>
+<p><strong>第一步：自动记录。</strong> 助手遇到词表里没有的编号，会写进一个清单：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">%LOCALAPPDATA%\q16errwatch\unknown_codes.tsv</span><br><span class="line">12153\tCan&#x27;t place no-fit pin\tdemo.map.rpt\t2026-11-30 11:36</span><br></pre></td></tr></table></figure>
+
+<p>字段是「编号 &#x2F; 摘要 &#x2F; 来源文件 &#x2F; 时间」，制表符分隔。同一个编号只记一次，<br>窗口右上角的「未收录」按钮可以直接打开它。</p>
+<p><strong>第二步：把它变成词条。</strong> 两条路，选一条：</p>
+<ul>
+<li><strong>交给 AI 处理</strong>（推荐）：把清单内容贴给模型，附一句”按 <code>msg_index.xml</code> 的模板，<br>给每个编号写 中文 &#x2F; 原因 &#x2F; 建议 三行，面向刚学 FPGA 的人”。它会返回现成的 <code>zh.js</code> 条目，<br>人工过一遍即可。我自己的 58 条就是这么攒的——先让模型起草，再按实际报错场景改措辞。</li>
+<li><strong>自己写</strong>：照着现有条目改，一条三行，两分钟能写一条：</li>
+</ul>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="string">&quot;12153&quot;</span>: &#123;</span><br><span class="line">  <span class="attr">z</span>: <span class="string">&quot;引脚放不下：约束把信号指到了不存在的管脚位置。&quot;</span>,</span><br><span class="line">  <span class="attr">c</span>: <span class="string">&quot;引脚分配表和芯片实际封装对不上，或同一个脚被分配了两次。&quot;</span>,</span><br><span class="line">  <span class="attr">f</span>: <span class="string">&quot;打开 Pin Planner 对照开发板原理图逐条核对；先把报错指向的那个脚删掉重分配。&quot;</span></span><br><span class="line">&#125;,</span><br></pre></td></tr></table></figure>
+
+<p><strong>第三步：重新生成。</strong> 词表不是运行时读的，要编译进程序：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="built_in">cd</span> errors</span><br><span class="line">python gen_err_zh.py      <span class="comment"># zh.js -&gt; src/hook/err_zh.h</span></span><br><span class="line"><span class="comment"># 然后重新构建，替换 bin64\q16_errwatch.exe</span></span><br></pre></td></tr></table></figure>
+
+<p>改一条、编译一次，大约一分钟。这也是为什么清单要攒一批再处理——单条改动的收益太低。</p>
+<p>这样词表跟着<strong>实际使用</strong>长，而不是凭感觉猜哪些错误重要。</p>
+<h2 id="已知局限"><a href="#已知局限" class="headerlink" title="已知局限"></a>已知局限</h2><p><strong>树与列表条目仍然无法汉化。</strong> 原因上一篇写过：<code>sys_mdb</code> 用显示文本查英文索引，中文名查不到就不执行，某些路径还会直接崩。这是设计上的硬边界，不是工作量问题。</p>
+<p><strong>只覆盖 Standard 16.0 x64。</strong> 钩子按导出符号名解析，理论上兼容 Qt4 时代的版本，但函数签名可能不同，不保证可用。装错版本不会损坏安装，删掉 DLL 即恢复。</p>
+<p><strong>报错助手只读报告，不读编译过程。</strong> 编译中途看不到变化，报告写完之后才会更新。</p>
+<h2 id="更新已有安装"><a href="#更新已有安装" class="headerlink" title="更新已有安装"></a>更新已有安装</h2><p>只换两个文件即可，不用重装：</p>
+<ul>
+<li>界面补丁：<code>bin64\winmm.dll</code></li>
+<li>报错助手：<code>bin64\q16_errwatch.exe</code>（删掉它就是关闭该功能，Quartus 不会报错）</li>
+</ul>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>这次更新最花时间的不是写代码，是<strong>判断哪些东西不该做</strong>：悬停提示不该做进界面，<code>text()</code> 不该常驻，条目文本不该翻译。</p>
+<p>工具的价值不在于它能改多少，而在于改完之后，你还敢不敢用它跑一次正式的编译。</p>
+]]></content>
+      <tags>
+        <tag>逆向工程</tag>
+        <tag>工具使用</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>无意义</title>
+    <url>/2026/02/27/ReadMe/</url>
+    <content><![CDATA[<p>这是Doglists,一名网安专业的CTF业余新手爱好者(菜的一批)，我在同学<a href="https://frozenyears.github.io/">FrozenYears</a>的帮助下搭建了这个博客,会 （<strong><del>懒</del></strong>） 不定期地更新一些CTF解题过程。请多多指教！</p>
+]]></content>
+  </entry>
+  <entry>
     <title>Kali Linux 虚拟机安装避坑指南</title>
     <url>/2026/03/23/Kali-Linux/</url>
     <content><![CDATA[<p align="right">千篇一律的「下一步」教程看腻了？这篇让你少走三年弯路。</p>
@@ -135,118 +251,8 @@
 <p><strong>记住</strong>：最好的教程不是告诉你「做什么」，而是让你理解「为什么这样做」。</p>
 ]]></content>
       <tags>
+        <tag>工具使用</tag>
         <tag>网络安全</tag>
-        <tag>工具使用</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>Quartus 汉化补丁更新：报错助手与工程跟随</title>
-    <url>/2026/12/02/Quartus-Hanhua-Update/</url>
-    <content><![CDATA[<p align="right">把错误翻译成能看懂的话，比把菜单翻译成中文更难。</p>
-
-<p><sub>版本号指补丁本身，与 Quartus 版本无关。</sub></p>
-<p>上一篇写的是界面汉化的原理和边界——哪些能翻、哪些一翻就坏。<br>这次更新换个方向：<strong>界面之外，编译报错怎么办。</strong></p>
-<p>Quartus 的报错是英文的，而且很长。一个 <code>Error (12006)</code> 后面往往跟着三行说明和一段「去官网知识库搜索」的提示。对刚接触 FPGA 的人来说，真正难的不是修 bug，而是先弄明白它在说什么。</p>
-<h2 id="只想装的话，看这一节"><a href="#只想装的话，看这一节" class="headerlink" title="只想装的话，看这一节"></a>只想装的话，看这一节</h2><p><strong>下载</strong>：<a href="/download/Quartus16-Hanhua-v1.2.zip">Quartus16-汉化补丁 v1.2</a>（896 KB）</p>
-<p>三步装完：</p>
-<ol>
-<li>解压，双击 <code>3-一键安装.exe</code>，它会自动找到 <code>...\quartus\bin64</code>；</li>
-<li>打开 Quartus，界面就是中文；报错助手随 Quartus 自动启动，关掉 Quartus 它自己退出；</li>
-<li>不想要了，双击 <code>4-一键卸载.exe</code>；或者直接删掉 <code>bin64\winmm.dll</code>，功能立即消失。</li>
-</ol>
-<p>适用 Quartus Prime 16.0 Standard x64。装错版本不会损坏安装，删掉 DLL 即恢复原状。</p>
-<hr>
-<h2 id="新增了什么"><a href="#新增了什么" class="headerlink" title="新增了什么"></a>新增了什么</h2><table>
-<thead>
-<tr>
-<th>功能</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>报错助手</td>
-<td>独立小程序，读 Quartus 生成的报告，用中文解释错误码</td>
-</tr>
-<tr>
-<td>错误码词表</td>
-<td>58 条高频错误，含「常见原因」和「处理建议」</td>
-</tr>
-<tr>
-<td>全量检索</td>
-<td>14,916 条官方报文入库，可按编号或关键字查</td>
-</tr>
-<tr>
-<td>工程自动跟随</td>
-<td>从窗口标题识别当前工程，切换工程自动更新</td>
-</tr>
-<tr>
-<td>托盘常驻</td>
-<td>不占任务栏，双击图标随时查看</td>
-</tr>
-<tr>
-<td>未收录收集</td>
-<td>遇到词表外的错误码自动记清单，便于后续补齐</td>
-</tr>
-</tbody></table>
-<h2 id="为什么不做进界面"><a href="#为什么不做进界面" class="headerlink" title="为什么不做进界面"></a>为什么不做进界面</h2><p>第一反应当然是「在 Messages 面板里直接显示中文」。我试过两种做法，都失败了。</p>
-<p><strong>第一种：悬停提示。</strong> 给每条消息挂 tooltip，鼠标停上去显示中文。实现很直接——在设置文本时顺手 <code>setToolTip()</code>。结果编译时 Quartus 卡住并退出：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">出错模块: MSVCR120.dll</span><br><span class="line">异常代码: 0xc0000409   ← 栈缓冲区溢出保护</span><br></pre></td></tr></table></figure>
-
-<p>原因是 <code>setToolTip</code> 内部要走 <code>setData</code> → 触发 <code>dataChanged</code> → 视图重绘。编译时消息成百上千条连续写入，重绘被放大成风暴。<strong>在批量更新的路径里改模型，哪怕改的是无关的 role，也会引发重绘。</strong></p>
-<p><strong>第二种：只读。</strong> 钩 <code>data(col, ToolTipRole)</code>，只在悬停时才返回中文，不写模型。思路是对的，但没等到验证就先不要发了——上一次的教训是「没在真实场景里跑过的东西不进包」。</p>
-<p>最后选了外部方案：<strong>独立进程只读报告文件</strong>。它崩了不影响 Quartus，Quartus 崩了也不关它的事。代价是多一个进程，收益是零风险。</p>
-<h2 id="报错助手怎么工作"><a href="#报错助手怎么工作" class="headerlink" title="报错助手怎么工作"></a>报错助手怎么工作</h2><p>Quartus 每次编译都会把报文写进工程目录：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;工程&gt;\output_files\*.map.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.fit.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.flow.rpt</span><br></pre></td></tr></table></figure>
-
-<p>助手每 1.5 秒检查这些文件的大小和时间戳，变了才重新解析，抽出 <code>Error</code> &#x2F; <code>Critical Warning</code> 行，按错误码查表。</p>
-<p>几个刻意的设计：</p>
-<p><strong>只认本次结果。</strong> 启动时记录时间戳，只解析之后写出的报告。刚打开工程时不会拿上次编译的旧报错来打扰你。</p>
-<p><strong>只列错误。</strong> <code>Warning</code> 和 <code>Info</code> 不列，<code>Peak virtual memory</code>、<code>Elapsed time</code> 这类统计行也过滤掉——它们以 <code>Error:</code> 开头，但根本不是错误。</p>
-<p><strong>显示位置。</strong> 每条给「错误码 + 中文 + 文件(行号)」，不显示来源文件：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">◆ 错误 10170（多处）</span><br><span class="line">   中文：Verilog 语法错误：编译器读到某个词时发现句子不完整或接不上。</span><br><span class="line">   原因：最常见——上一行少了分号；begin/end 不配对；else 前面没有 if。</span><br><span class="line">   建议：看它「期望」什么…先修最早报的那个错。</span><br><span class="line">   · Classtest3.v(71) — near text: &quot;else&quot;; expecting &quot;&lt;=&quot;, or &quot;=&quot;.</span><br><span class="line">   · Classtest3.v(89) — near text: &quot;endmodule&quot;; expecting &quot;end&quot;.</span><br></pre></td></tr></table></figure>
-
-<p>同一个错误码在多处出现时只写一次中文，下面列位置——否则同一段解释会重复三四遍。</p>
-<h2 id="踩坑：新建文件为什么会闪退"><a href="#踩坑：新建文件为什么会闪退" class="headerlink" title="踩坑：新建文件为什么会闪退"></a>踩坑：新建文件为什么会闪退</h2><p>更新发布后，有反馈：<strong>新建 Verilog 文件时 Quartus 直接闪退。</strong></p>
-<p>排查过程值得写下来，因为结论和我最初的判断完全相反。</p>
-<p>第一反应是「条目又被翻译了」。截图一看——新建对话框里的树仍然是英文：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">New Quartus Prime Project</span><br><span class="line">  Design Files</span><br><span class="line">    Verilog HDL File</span><br></pre></td></tr></table></figure>
-
-<p>翻译没有碰它。真正的变量是另一处改动：为了让悬停提示能读到英文原文，我把 <code>QTreeWidgetItem::text()</code> 的钩子从「仅诊断」改成了<strong>常驻</strong>。</p>
-<p>这个钩子每次读取条目文本都会执行。而 <code>sys_mdb</code> 在「新建」确认时正好要读条目文本，于是进入我们的钩子；钩子在 <code>text()</code> 内部又调用了 <code>data()</code> &#x2F; <code>QVariant::toString()</code>——<strong>重入</strong>，宿主抛异常，弹出「Sorry! The Quartus Prime software quit unexpectedly」。</p>
-<p>把它恢复成仅诊断模式，问题消失。</p>
-<p>教训很明确：<strong>读接口的钩子也可能有副作用。</strong> <code>text()</code> 看起来是纯读取，但它在 Qt 内部并不是叶子函数；在它里面再调 Qt 接口，就等于在别人的栈上再开一层。这类钩子要么完全无副作用，要么不装。</p>
-<p>顺带纠正我自己一个判断错误：我最初用「有没有生成 <code>.v</code> 文件」来判断新建是否成功，结果连原生 Quartus 都”没生成”——因为<strong>新文件要保存才落盘</strong>。这个错误的判据让我一度以为问题不在补丁。</p>
-<h2 id="未收录的错误码怎么处理"><a href="#未收录的错误码怎么处理" class="headerlink" title="未收录的错误码怎么处理"></a>未收录的错误码怎么处理</h2><p>14,916 条全量翻译不现实，机器直译的错误率高到没法看（”instantiate” 会被译成”实例化”，<br>但学生看不懂”实例化”是什么）。所以只人工写高频的，其余靠使用中积累。</p>
-<p><strong>第一步：自动记录。</strong> 助手遇到词表里没有的编号，会写进一个清单：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">%LOCALAPPDATA%\q16errwatch\unknown_codes.tsv</span><br><span class="line">12153\tCan&#x27;t place no-fit pin\tdemo.map.rpt\t2026-11-30 11:36</span><br></pre></td></tr></table></figure>
-
-<p>字段是「编号 &#x2F; 摘要 &#x2F; 来源文件 &#x2F; 时间」，制表符分隔。同一个编号只记一次，<br>窗口右上角的「未收录」按钮可以直接打开它。</p>
-<p><strong>第二步：把它变成词条。</strong> 两条路，选一条：</p>
-<ul>
-<li><strong>交给 AI 处理</strong>（推荐）：把清单内容贴给模型，附一句”按 <code>msg_index.xml</code> 的模板，<br>给每个编号写 中文 &#x2F; 原因 &#x2F; 建议 三行，面向刚学 FPGA 的人”。它会返回现成的 <code>zh.js</code> 条目，<br>人工过一遍即可。我自己的 58 条就是这么攒的——先让模型起草，再按实际报错场景改措辞。</li>
-<li><strong>自己写</strong>：照着现有条目改，一条三行，两分钟能写一条：</li>
-</ul>
-<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="string">&quot;12153&quot;</span>: &#123;</span><br><span class="line">  <span class="attr">z</span>: <span class="string">&quot;引脚放不下：约束把信号指到了不存在的管脚位置。&quot;</span>,</span><br><span class="line">  <span class="attr">c</span>: <span class="string">&quot;引脚分配表和芯片实际封装对不上，或同一个脚被分配了两次。&quot;</span>,</span><br><span class="line">  <span class="attr">f</span>: <span class="string">&quot;打开 Pin Planner 对照开发板原理图逐条核对；先把报错指向的那个脚删掉重分配。&quot;</span></span><br><span class="line">&#125;,</span><br></pre></td></tr></table></figure>
-
-<p><strong>第三步：重新生成。</strong> 词表不是运行时读的，要编译进程序：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="built_in">cd</span> errors</span><br><span class="line">python gen_err_zh.py      <span class="comment"># zh.js -&gt; src/hook/err_zh.h</span></span><br><span class="line"><span class="comment"># 然后重新构建，替换 bin64\q16_errwatch.exe</span></span><br></pre></td></tr></table></figure>
-
-<p>改一条、编译一次，大约一分钟。这也是为什么清单要攒一批再处理——单条改动的收益太低。</p>
-<p>这样词表跟着<strong>实际使用</strong>长，而不是凭感觉猜哪些错误重要。</p>
-<h2 id="已知局限"><a href="#已知局限" class="headerlink" title="已知局限"></a>已知局限</h2><p><strong>树与列表条目仍然无法汉化。</strong> 原因上一篇写过：<code>sys_mdb</code> 用显示文本查英文索引，中文名查不到就不执行，某些路径还会直接崩。这是设计上的硬边界，不是工作量问题。</p>
-<p><strong>只覆盖 Standard 16.0 x64。</strong> 钩子按导出符号名解析，理论上兼容 Qt4 时代的版本，但函数签名可能不同，不保证可用。装错版本不会损坏安装，删掉 DLL 即恢复。</p>
-<p><strong>报错助手只读报告，不读编译过程。</strong> 编译中途看不到变化，报告写完之后才会更新。</p>
-<h2 id="更新已有安装"><a href="#更新已有安装" class="headerlink" title="更新已有安装"></a>更新已有安装</h2><p>只换两个文件即可，不用重装：</p>
-<ul>
-<li>界面补丁：<code>bin64\winmm.dll</code></li>
-<li>报错助手：<code>bin64\q16_errwatch.exe</code>（删掉它就是关闭该功能，Quartus 不会报错）</li>
-</ul>
-<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>这次更新最花时间的不是写代码，是<strong>判断哪些东西不该做</strong>：悬停提示不该做进界面，<code>text()</code> 不该常驻，条目文本不该翻译。</p>
-<p>工具的价值不在于它能改多少，而在于改完之后，你还敢不敢用它跑一次正式的编译。</p>
-]]></content>
-      <tags>
-        <tag>工具使用</tag>
-        <tag>逆向工程</tag>
       </tags>
   </entry>
   <entry>
@@ -376,99 +382,6 @@
       </tags>
   </entry>
   <entry>
-    <title>无意义</title>
-    <url>/2026/02/27/ReadMe/</url>
-    <content><![CDATA[<p>这是Doglists,一名网安专业的CTF业余新手爱好者(菜的一批)，我在同学<a href="https://frozenyears.github.io/">FrozenYears</a>的帮助下搭建了这个博客,会 （<strong><del>懒</del></strong>） 不定期地更新一些CTF解题过程。请多多指教！</p>
-]]></content>
-  </entry>
-  <entry>
-    <title>图片隐写工具stegsolve 深入解析</title>
-    <url>/2026/02/28/Stegsolve/</url>
-    <content><![CDATA[<h1 id="深入理解-Stegsolve：图像隐写分析利器"><a href="#深入理解-Stegsolve：图像隐写分析利器" class="headerlink" title="深入理解 Stegsolve：图像隐写分析利器"></a>深入理解 Stegsolve：图像隐写分析利器</h1><p>建议读者在本地搭建实验环境，下载一些带有隐藏数据的样本图片进行练习，逐步熟悉 Stegsolve 的各项功能。</p>
-<p align="right">一个人，只有在实践中运用能力，才能知道自己的能力。——小塞涅卡</p>
-## 什么是 Stegsolve
-
-<p>Stegsolve 是一款专为图像隐写术（Steganography）设计的分析工具，在 CTF竞赛和网络安全测试领域应用广泛。它由 Java 语言开发，是一个便携的 JAR 文件，能够运行在 Windows、Linux、macOS 等任何安装了 Java 运行时环境的系统上。</p>
-<p>隐写术是一种将秘密信息隐藏在载体介质中的技术，而图像隐写正是最常见的手段之一。攻击者可以将文本、文件甚至另一张图片嵌入到一张普通的图片中，而肉眼几乎无法察觉任何异常。Stegsolve 的核心功能就是帮助安全研究人员和 CTF 选手检测和分析这些隐藏在图像中的秘密信息。</p>
-<p>在 CTF 竞赛中，隐写类题目占据了相当大的比重。参赛者需要利用 Stegsolve 这样的工具对给定的图片进行分析，提取出被隐藏的 flag 或其他关键信息。对于安全测试人员来说，Stegsolve 同样是不可或缺的工具，可以用于检测敏感信息是否被非法嵌入到图像中。</p>
-<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>Stegsolve 是一个依赖 Java 运行的工具，因此在使用前需要确保系统中已安装 Java 运行时环境。你可以通过在终端或命令提示符中执行以下命令来检查 Java 是否已安装：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -version</span><br></pre></td></tr></table></figure>
-
-<p>如果命令返回版本号信息，说明 Java 已就绪。若未安装，可以从 <a href="https://www.oracle.com/cn/">Oracle 官网</a>或使用 <a href="https://openjdk.org/">OpenJDK</a> 等开源实现进行安装。</p>
-<h3 id="获取-Stegsolve"><a href="#获取-Stegsolve" class="headerlink" title="获取 Stegsolve"></a>获取 Stegsolve</h3><blockquote>
-<p><strong>官方地址已失效（2026-12 确认）</strong><br>原作者已关闭站点，页面原文是：<br><em>“Sadly I have now taken the site offline. There are more hacking attempts, LLM queries and bots than actual users. The code is 25 years old. Sorry.”</em><br>原来的 <code>http://www.caesum.com/handbook/Stegsolve.jar</code> 已经无法下载，不要再从那里取文件。</p>
-</blockquote>
-<p>目前可用的是下面这个镜像：</p>
-<ul>
-<li>GitHub：<a href="https://github.com/Doglists/CTF_Tools/tree/main/Stegsolve">Stegsolve</a></li>
-</ul>
-<p>下载完成后，将文件保存到任意目录即可。建议在同级目录下创建一个专门的文件夹，用于存放 Stegsolve 以及后续分析过程中可能产生的临时文件。</p>
-<h3 id="启动工具"><a href="#启动工具" class="headerlink" title="启动工具"></a>启动工具</h3><p>运行 Stegsolve 非常简单。在命令行中切换到文件所在目录，然后执行以下命令：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -jar Stegsolve.jar</span><br></pre></td></tr></table></figure>
-
-<p>启动成功后，你将看到一个图形化界面，主要包含菜单栏和图像显示区域。界面上方是菜单栏，包括 File、Analyse、Options 三个主要菜单，其中 Analyse 菜单包含了 Stegsolve 的核心分析功能。</p>
-<p>也能直接双击stegsolve.jar打开</p>
-<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><p>Stegsolve 的分析功能主要集中在 Analyse 菜单中，下面详细介绍各个功能的用途和原理。</p>
-<h3 id="File-Format（文件格式分析）"><a href="#File-Format（文件格式分析）" class="headerlink" title="File Format（文件格式分析）"></a>File Format（文件格式分析）</h3><p>File Format 功能用于查看图像文件的元数据和格式信息。当你打开一张图片后，点击 Analyse → File Format，工具会解析并显示图片的文件头信息、尺寸、颜色深度、压缩方式等详细参数。</p>
-<p>在 CTF 题目中，有时 flag 或其他秘密信息会被巧妙地嵌入到图片的文件头或元数据区域。通过 File Format 功能，你可以直观地查看这些隐藏信息，避免遗漏任何解题线索。</p>
-<h3 id="Data-Extract（数据提取）"><a href="#Data-Extract（数据提取）" class="headerlink" title="Data Extract（数据提取）"></a>Data Extract（数据提取）</h3><p>Data Extract 是 Stegsolve 最强大且使用频率最高的功能，专门用于从图像中提取被隐藏的数据。这个功能支持多种提取模式，能够应对不同类型的隐写技术。</p>
-<p>点击 Analyse → Data Extract，会弹出一个详细的配置窗口，包含以下关键选项：</p>
-<h4 id="通道选择（RGBA-Channels）"><a href="#通道选择（RGBA-Channels）" class="headerlink" title="通道选择（RGBA Channels）"></a>通道选择（RGBA Channels）</h4><p>数字图像通常由红（Red）、绿（Green）、蓝（Blue）三个颜色通道组成，必要时还包括透明度（Alpha）通道。不同通道的组合决定了图像的最终颜色。在隐写术中，秘密信息可能被隐藏在任意一个或多个通道中。</p>
-<p>Data Extract 允许你单独或组合选择要分析的通道。例如，你可以只提取红色通道的数据，或者同时提取 RGB 三个通道的组合数据。</p>
-<h4 id="位平面（Bit-Planes）"><a href="#位平面（Bit-Planes）" class="headerlink" title="位平面（Bit Planes）"></a>位平面（Bit Planes）</h4><p>计算机中的每一个像素颜色值都是由若干个比特（bits）表示的。以 8 位灰度图像为例，每个像素的值范围是 0-255，用二进制表示需要 8 个比特。这 8 个比特就构成了 8 个位平面，其中第 0 位是最低有效位（LSB，Least Significant Bit），第 7 位是最高有效位（MSB，Most Significant Bit）。</p>
-<p>Stegsolve 允许你选择提取哪个位平面的数据。在 CTF 题目中，最常见的是 LSB 隐写，即秘密信息被隐藏在最低有效位中。由于 LSB 对图像视觉效果的影响微乎其微，肉眼完全无法分辨原图和含密图的差异。</p>
-<h4 id="位顺序（Bit-Order）"><a href="#位顺序（Bit-Order）" class="headerlink" title="位顺序（Bit Order）"></a>位顺序（Bit Order）</h4><p>位顺序决定了数据在各个比特位中的存储方式。MSB模式从最高位开始读取数据，而 LSB（Least Significant Bit First）模式则从最低位开始。不同的隐写工具可能采用不同的位顺序，需要根据实际情况尝试。</p>
-<h4 id="位平面顺序（Bit-Plane-Order）"><a href="#位平面顺序（Bit-Plane-Order）" class="headerlink" title="位平面顺序（Bit Plane Order）"></a>位平面顺序（Bit Plane Order）</h4><p>对于彩色图像，位平面的排列顺序也很重要。常见的顺序包括 RGB（红-绿-蓝）、BGR（蓝-绿-红）等。如果顺序设置错误，提取出来的数据将是乱码。</p>
-<h4 id="额外字节（Extra-By）"><a href="#额外字节（Extra-By）" class="headerlink" title="额外字节（Extra By）"></a>额外字节（Extra By）</h4><p>这个选项用于处理某些特殊的隐写方式，有时数据不是从每个字节的第 0 位开始存储的，而是可能跳过若干位。Extra By 参数可以帮助你调整提取的起始位置。</p>
-<p>完成所有参数设置后，点击 Preview 可以预览提取结果，点击 Save 将数据保存到文件中。如果隐藏的是文本信息，通常可以直接在预览窗口中看到内容；如果是二进制文件，则需要保存后进一步分析。</p>
-<h3 id="Steregram-Solve（立体图案分析）"><a href="#Steregram-Solve（立体图案分析）" class="headerlink" title="Steregram Solve（立体图案分析）"></a>Steregram Solve（立体图案分析）</h3><p>Steregram Solve 功能主要用于处理一种特殊的隐写技术，即通过水平偏移来隐藏信息。这种技术的原理是将同一张图片或不同的图片以特定的水平偏移量叠加，通过视觉叠加效应呈现出隐藏的内容。</p>
-<p>在 Stegsolve 中，你可以设置不同的水平偏移值，然后实时预览叠加效果。配合 “Go to steregram solve” 按钮，还可以逐步调整偏移量直到找到隐藏内容。这个功能在处理某些特殊的 CTF 隐写题目时非常有用。</p>
-<h3 id="Frame-Browser（帧浏览器）"><a href="#Frame-Browser（帧浏览器）" class="headerlink" title="Frame Browser（帧浏览器）"></a>Frame Browser（帧浏览器）</h3><p>Frame Browser 功能专门用于分析动态图像，特别是 GIF 格式的动画图片。GIF 动画实际上是由多帧静态图像连续播放而成的，每一帧都可能包含隐藏信息。</p>
-<p>点击 Analyse → Frame Browser，Stegsolve 会将 GIF 动画分解为独立的帧并显示在界面中。你可以逐帧查看，逐一分析，不放过任何可能隐藏信息的细节。在 CTF 竞赛中，flag 或重要线索有时会被分散隐藏在动画的不同帧中。</p>
-<h3 id="Image-Combiner（图像合成）"><a href="#Image-Combiner（图像合成）" class="headerlink" title="Image Combiner（图像合成）"></a>Image Combiner（图像合成）</h3><p>Image Combiner 功能允许你对多张图片进行组合运算，从而发现隐藏信息。Stegsolve 支持多种图像组合模式：</p>
-<ul>
-<li><strong>XOR（异或）</strong>：将两张图片对应像素进行异或运算</li>
-<li><strong>ADD（加法）</strong>：将两张图片对应像素的值相加</li>
-<li><strong>SUB（减法）</strong>：将两张图片对应像素的值相减</li>
-<li><strong>AND（与）</strong>：将两张图片对应像素进行与运算</li>
-<li><strong>OR（或）</strong>：将两张图片对应像素进行或运算</li>
-</ul>
-<p>在 CTF 题目中，有时主办方会提供两张看似相同的图片，通过 Image Combiner 对它们进行运算处理，往往能揭示出隐藏的第三张图片或秘密信息。</p>
-<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="LSB-隐写数据提取"><a href="#LSB-隐写数据提取" class="headerlink" title="LSB 隐写数据提取"></a>LSB 隐写数据提取</h3><p>LSB（最低有效位）隐写是最基础也是最常见的图像隐写方式。其原理是将秘密信息的每个比特替换为图像像素值的最低位。由于改变最低一位对颜色值的影响微乎其微（对于 0-255 的颜色值，只改变 1），人眼完全无法察觉图片的变化。</p>
-<p>使用 Stegsolve 提取 LSB 隐藏数据的标准操作流程如下：</p>
-<ol>
-<li>点击 File → Open 加载目标图片</li>
-<li>点击 Analyse → Data Extract 打开数据提取窗口</li>
-<li>在通道选择区域选择 RGB</li>
-<li>位平面选择 0（即 LSB）</li>
-<li>位顺序选择 LSB First</li>
-<li>点击 Preview 查看提取结果</li>
-</ol>
-<p>如果 Preview 窗口中显示乱码或无明显内容，可以尝试切换位顺序（如改为 MSB First）或调整位平面（如尝试位平面 1 或 2）。有些隐写工具可能将数据隐藏在次低位而非最低位。</p>
-<h3 id="图像元数据分析"><a href="#图像元数据分析" class="headerlink" title="图像元数据分析"></a>图像元数据分析</h3><p>除了像素数据，图像文件中还存储着丰富的元数据信息，包括拍摄设备、拍摄时间、GPS 坐标、图像处理软件等。这些信息以 EXIF、IPTC 或 XMP 格式存储在文件头部区域。</p>
-<p>通过 File Format 功能，你可以查看图像的完整元数据。在某些 CTF 题目中，flag 会被直接嵌入到这些元数据字段中，例如图片说明（Image Description）或注释（Comment）字段。传统的隐写分析工具可能只关注像素数据而忽略元数据，因此这个功能值得重视。</p>
-<h3 id="GIF-动画帧分析"><a href="#GIF-动画帧分析" class="headerlink" title="GIF 动画帧分析"></a>GIF 动画帧分析</h3><p>GIF 动画由多个帧组成，每一帧都是一幅完整的静态图像。在 CTF 竞赛中，题目设计者可能会将完整的信息分散到多个帧中。例如，第一帧显示 “flag{“，第二帧显示 “some”，第三帧显示 “text}”，只有将所有帧组合起来才能得到完整的 flag。</p>
-<p>Frame Browser 功能让你能够系统地检查每一帧的内容。除此之外，GIF 动画中可能存在”隐藏帧”，即某些帧存在时间极短或在视觉上几乎透明，需要仔细分析才能发现。</p>
-<h3 id="多图组合分析"><a href="#多图组合分析" class="headerlink" title="多图组合分析"></a>多图组合分析</h3><p>有时 CTF 题目会提供两张看起来完全不同的图片，要求选手通过特定的组合方式揭示隐藏信息。这种题目通常会暗示使用的组合方式，例如”XOR”、”叠加”等关键词。</p>
-<p>操作步骤如下：</p>
-<ol>
-<li>点击 File → Open 加载第一张图片</li>
-<li>点击 Analyse → Image Combiner</li>
-<li>在弹出的窗口中点击第二张图片的浏览按钮，加载第二张图片</li>
-<li>选择组合模式（如 XOR、ADD 等）</li>
-<li>点击运算按钮查看结果</li>
-</ol>
-<p>如果第一次尝试未能得到有意义的结果，可以尝试不同的组合模式，直到找到隐藏内容。</p>
-<h2 id="例题"><a href="#例题" class="headerlink" title="例题"></a>例题</h2><p> [IceCTF 2016] [Stega 100 – Pretty Pixels] Write Up<br>题目名称：Pretty Pixels<br>题目描述：Don’t get me wrong, I love pretty colors as much as the next guy…but what does it mean? <a href="https://github.com/Doglists/CTF_Tools/raw/main/Stegsolve/pretty.png">pretty_pixels.png</a><br>Flag:IceCTF{puT_Th4t_1n_yoUr_cOlOrin9_Book_4nD_5moKe_1T}</p>
-<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>Stegsolve 作为一款经典的图像隐写分析工具，凭借其直观的图形界面和丰富的分析功能，成为了 CTF 选手和安全研究人员的必备工具。它涵盖了从基础的 LSB 提取到复杂的图像组合运算等各类分析场景，能够应对大多数图像隐写类题目。</p>
-<p>学习使用 Stegsolve 的关键在于理解其各项参数的实际含义，特别是通道、位平面、位顺序等概念。只有掌握了这些基础知识，才能在面对不同类型的隐写题目时灵活配置参数，成功提取出隐藏的秘密信息。</p>
-]]></content>
-      <tags>
-        <tag>网络安全</tag>
-        <tag>CTF</tag>
-      </tags>
-  </entry>
-  <entry>
     <title>Wireshark 网络抓包与分析完全指南</title>
     <url>/2026/03/06/Wireshark/</url>
     <content><![CDATA[<h2 id="什么是-Wireshark"><a href="#什么是-Wireshark" class="headerlink" title="什么是 Wireshark"></a>什么是 Wireshark</h2><p>建议读者在本地搭建实验环境进行练习，逐步熟悉Wireshark的各项功能。</p>
@@ -567,6 +480,93 @@
 
 <h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>Wireshark 作为网络协议分析领域的标准工具，其功能远不止本文所介绍的内容。它支持 Lua 脚本扩展进行自动化分析，提供丰富的统计视图，拥有强大的专家信息系统自动标注潜在问题。</p>
 <p>学习 Wireshark 的关键在于勤于实践。建议在虚拟环境或测试网络中捕获流量，尝试各种过滤器，逐步理解各协议的封装结构。随着经验积累，你将能够快速定位复杂的网络问题，成为真正的网络分析专家。</p>
+]]></content>
+      <tags>
+        <tag>网络安全</tag>
+        <tag>CTF</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>图片隐写工具stegsolve 深入解析</title>
+    <url>/2026/02/28/Stegsolve/</url>
+    <content><![CDATA[<h1 id="深入理解-Stegsolve：图像隐写分析利器"><a href="#深入理解-Stegsolve：图像隐写分析利器" class="headerlink" title="深入理解 Stegsolve：图像隐写分析利器"></a>深入理解 Stegsolve：图像隐写分析利器</h1><p>建议读者在本地搭建实验环境，下载一些带有隐藏数据的样本图片进行练习，逐步熟悉 Stegsolve 的各项功能。</p>
+<p align="right">一个人，只有在实践中运用能力，才能知道自己的能力。——小塞涅卡</p>
+## 什么是 Stegsolve
+
+<p>Stegsolve 是一款专为图像隐写术（Steganography）设计的分析工具，在 CTF竞赛和网络安全测试领域应用广泛。它由 Java 语言开发，是一个便携的 JAR 文件，能够运行在 Windows、Linux、macOS 等任何安装了 Java 运行时环境的系统上。</p>
+<p>隐写术是一种将秘密信息隐藏在载体介质中的技术，而图像隐写正是最常见的手段之一。攻击者可以将文本、文件甚至另一张图片嵌入到一张普通的图片中，而肉眼几乎无法察觉任何异常。Stegsolve 的核心功能就是帮助安全研究人员和 CTF 选手检测和分析这些隐藏在图像中的秘密信息。</p>
+<p>在 CTF 竞赛中，隐写类题目占据了相当大的比重。参赛者需要利用 Stegsolve 这样的工具对给定的图片进行分析，提取出被隐藏的 flag 或其他关键信息。对于安全测试人员来说，Stegsolve 同样是不可或缺的工具，可以用于检测敏感信息是否被非法嵌入到图像中。</p>
+<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>Stegsolve 是一个依赖 Java 运行的工具，因此在使用前需要确保系统中已安装 Java 运行时环境。你可以通过在终端或命令提示符中执行以下命令来检查 Java 是否已安装：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -version</span><br></pre></td></tr></table></figure>
+
+<p>如果命令返回版本号信息，说明 Java 已就绪。若未安装，可以从 <a href="https://www.oracle.com/cn/">Oracle 官网</a>或使用 <a href="https://openjdk.org/">OpenJDK</a> 等开源实现进行安装。</p>
+<h3 id="获取-Stegsolve"><a href="#获取-Stegsolve" class="headerlink" title="获取 Stegsolve"></a>获取 Stegsolve</h3><blockquote>
+<p><strong>官方地址已失效（2026-12 确认）</strong><br>原作者已关闭站点，页面原文是：<br><em>“Sadly I have now taken the site offline. There are more hacking attempts, LLM queries and bots than actual users. The code is 25 years old. Sorry.”</em><br>原来的 <code>http://www.caesum.com/handbook/Stegsolve.jar</code> 已经无法下载，不要再从那里取文件。</p>
+</blockquote>
+<p>目前可用的是下面这个镜像：</p>
+<ul>
+<li>GitHub：<a href="https://github.com/Doglists/CTF_Tools/tree/main/Stegsolve">Stegsolve</a></li>
+</ul>
+<p>下载完成后，将文件保存到任意目录即可。建议在同级目录下创建一个专门的文件夹，用于存放 Stegsolve 以及后续分析过程中可能产生的临时文件。</p>
+<h3 id="启动工具"><a href="#启动工具" class="headerlink" title="启动工具"></a>启动工具</h3><p>运行 Stegsolve 非常简单。在命令行中切换到文件所在目录，然后执行以下命令：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -jar Stegsolve.jar</span><br></pre></td></tr></table></figure>
+
+<p>启动成功后，你将看到一个图形化界面，主要包含菜单栏和图像显示区域。界面上方是菜单栏，包括 File、Analyse、Options 三个主要菜单，其中 Analyse 菜单包含了 Stegsolve 的核心分析功能。</p>
+<p>也能直接双击stegsolve.jar打开</p>
+<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><p>Stegsolve 的分析功能主要集中在 Analyse 菜单中，下面详细介绍各个功能的用途和原理。</p>
+<h3 id="File-Format（文件格式分析）"><a href="#File-Format（文件格式分析）" class="headerlink" title="File Format（文件格式分析）"></a>File Format（文件格式分析）</h3><p>File Format 功能用于查看图像文件的元数据和格式信息。当你打开一张图片后，点击 Analyse → File Format，工具会解析并显示图片的文件头信息、尺寸、颜色深度、压缩方式等详细参数。</p>
+<p>在 CTF 题目中，有时 flag 或其他秘密信息会被巧妙地嵌入到图片的文件头或元数据区域。通过 File Format 功能，你可以直观地查看这些隐藏信息，避免遗漏任何解题线索。</p>
+<h3 id="Data-Extract（数据提取）"><a href="#Data-Extract（数据提取）" class="headerlink" title="Data Extract（数据提取）"></a>Data Extract（数据提取）</h3><p>Data Extract 是 Stegsolve 最强大且使用频率最高的功能，专门用于从图像中提取被隐藏的数据。这个功能支持多种提取模式，能够应对不同类型的隐写技术。</p>
+<p>点击 Analyse → Data Extract，会弹出一个详细的配置窗口，包含以下关键选项：</p>
+<h4 id="通道选择（RGBA-Channels）"><a href="#通道选择（RGBA-Channels）" class="headerlink" title="通道选择（RGBA Channels）"></a>通道选择（RGBA Channels）</h4><p>数字图像通常由红（Red）、绿（Green）、蓝（Blue）三个颜色通道组成，必要时还包括透明度（Alpha）通道。不同通道的组合决定了图像的最终颜色。在隐写术中，秘密信息可能被隐藏在任意一个或多个通道中。</p>
+<p>Data Extract 允许你单独或组合选择要分析的通道。例如，你可以只提取红色通道的数据，或者同时提取 RGB 三个通道的组合数据。</p>
+<h4 id="位平面（Bit-Planes）"><a href="#位平面（Bit-Planes）" class="headerlink" title="位平面（Bit Planes）"></a>位平面（Bit Planes）</h4><p>计算机中的每一个像素颜色值都是由若干个比特（bits）表示的。以 8 位灰度图像为例，每个像素的值范围是 0-255，用二进制表示需要 8 个比特。这 8 个比特就构成了 8 个位平面，其中第 0 位是最低有效位（LSB，Least Significant Bit），第 7 位是最高有效位（MSB，Most Significant Bit）。</p>
+<p>Stegsolve 允许你选择提取哪个位平面的数据。在 CTF 题目中，最常见的是 LSB 隐写，即秘密信息被隐藏在最低有效位中。由于 LSB 对图像视觉效果的影响微乎其微，肉眼完全无法分辨原图和含密图的差异。</p>
+<h4 id="位顺序（Bit-Order）"><a href="#位顺序（Bit-Order）" class="headerlink" title="位顺序（Bit Order）"></a>位顺序（Bit Order）</h4><p>位顺序决定了数据在各个比特位中的存储方式。MSB模式从最高位开始读取数据，而 LSB（Least Significant Bit First）模式则从最低位开始。不同的隐写工具可能采用不同的位顺序，需要根据实际情况尝试。</p>
+<h4 id="位平面顺序（Bit-Plane-Order）"><a href="#位平面顺序（Bit-Plane-Order）" class="headerlink" title="位平面顺序（Bit Plane Order）"></a>位平面顺序（Bit Plane Order）</h4><p>对于彩色图像，位平面的排列顺序也很重要。常见的顺序包括 RGB（红-绿-蓝）、BGR（蓝-绿-红）等。如果顺序设置错误，提取出来的数据将是乱码。</p>
+<h4 id="额外字节（Extra-By）"><a href="#额外字节（Extra-By）" class="headerlink" title="额外字节（Extra By）"></a>额外字节（Extra By）</h4><p>这个选项用于处理某些特殊的隐写方式，有时数据不是从每个字节的第 0 位开始存储的，而是可能跳过若干位。Extra By 参数可以帮助你调整提取的起始位置。</p>
+<p>完成所有参数设置后，点击 Preview 可以预览提取结果，点击 Save 将数据保存到文件中。如果隐藏的是文本信息，通常可以直接在预览窗口中看到内容；如果是二进制文件，则需要保存后进一步分析。</p>
+<h3 id="Steregram-Solve（立体图案分析）"><a href="#Steregram-Solve（立体图案分析）" class="headerlink" title="Steregram Solve（立体图案分析）"></a>Steregram Solve（立体图案分析）</h3><p>Steregram Solve 功能主要用于处理一种特殊的隐写技术，即通过水平偏移来隐藏信息。这种技术的原理是将同一张图片或不同的图片以特定的水平偏移量叠加，通过视觉叠加效应呈现出隐藏的内容。</p>
+<p>在 Stegsolve 中，你可以设置不同的水平偏移值，然后实时预览叠加效果。配合 “Go to steregram solve” 按钮，还可以逐步调整偏移量直到找到隐藏内容。这个功能在处理某些特殊的 CTF 隐写题目时非常有用。</p>
+<h3 id="Frame-Browser（帧浏览器）"><a href="#Frame-Browser（帧浏览器）" class="headerlink" title="Frame Browser（帧浏览器）"></a>Frame Browser（帧浏览器）</h3><p>Frame Browser 功能专门用于分析动态图像，特别是 GIF 格式的动画图片。GIF 动画实际上是由多帧静态图像连续播放而成的，每一帧都可能包含隐藏信息。</p>
+<p>点击 Analyse → Frame Browser，Stegsolve 会将 GIF 动画分解为独立的帧并显示在界面中。你可以逐帧查看，逐一分析，不放过任何可能隐藏信息的细节。在 CTF 竞赛中，flag 或重要线索有时会被分散隐藏在动画的不同帧中。</p>
+<h3 id="Image-Combiner（图像合成）"><a href="#Image-Combiner（图像合成）" class="headerlink" title="Image Combiner（图像合成）"></a>Image Combiner（图像合成）</h3><p>Image Combiner 功能允许你对多张图片进行组合运算，从而发现隐藏信息。Stegsolve 支持多种图像组合模式：</p>
+<ul>
+<li><strong>XOR（异或）</strong>：将两张图片对应像素进行异或运算</li>
+<li><strong>ADD（加法）</strong>：将两张图片对应像素的值相加</li>
+<li><strong>SUB（减法）</strong>：将两张图片对应像素的值相减</li>
+<li><strong>AND（与）</strong>：将两张图片对应像素进行与运算</li>
+<li><strong>OR（或）</strong>：将两张图片对应像素进行或运算</li>
+</ul>
+<p>在 CTF 题目中，有时主办方会提供两张看似相同的图片，通过 Image Combiner 对它们进行运算处理，往往能揭示出隐藏的第三张图片或秘密信息。</p>
+<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="LSB-隐写数据提取"><a href="#LSB-隐写数据提取" class="headerlink" title="LSB 隐写数据提取"></a>LSB 隐写数据提取</h3><p>LSB（最低有效位）隐写是最基础也是最常见的图像隐写方式。其原理是将秘密信息的每个比特替换为图像像素值的最低位。由于改变最低一位对颜色值的影响微乎其微（对于 0-255 的颜色值，只改变 1），人眼完全无法察觉图片的变化。</p>
+<p>使用 Stegsolve 提取 LSB 隐藏数据的标准操作流程如下：</p>
+<ol>
+<li>点击 File → Open 加载目标图片</li>
+<li>点击 Analyse → Data Extract 打开数据提取窗口</li>
+<li>在通道选择区域选择 RGB</li>
+<li>位平面选择 0（即 LSB）</li>
+<li>位顺序选择 LSB First</li>
+<li>点击 Preview 查看提取结果</li>
+</ol>
+<p>如果 Preview 窗口中显示乱码或无明显内容，可以尝试切换位顺序（如改为 MSB First）或调整位平面（如尝试位平面 1 或 2）。有些隐写工具可能将数据隐藏在次低位而非最低位。</p>
+<h3 id="图像元数据分析"><a href="#图像元数据分析" class="headerlink" title="图像元数据分析"></a>图像元数据分析</h3><p>除了像素数据，图像文件中还存储着丰富的元数据信息，包括拍摄设备、拍摄时间、GPS 坐标、图像处理软件等。这些信息以 EXIF、IPTC 或 XMP 格式存储在文件头部区域。</p>
+<p>通过 File Format 功能，你可以查看图像的完整元数据。在某些 CTF 题目中，flag 会被直接嵌入到这些元数据字段中，例如图片说明（Image Description）或注释（Comment）字段。传统的隐写分析工具可能只关注像素数据而忽略元数据，因此这个功能值得重视。</p>
+<h3 id="GIF-动画帧分析"><a href="#GIF-动画帧分析" class="headerlink" title="GIF 动画帧分析"></a>GIF 动画帧分析</h3><p>GIF 动画由多个帧组成，每一帧都是一幅完整的静态图像。在 CTF 竞赛中，题目设计者可能会将完整的信息分散到多个帧中。例如，第一帧显示 “flag{“，第二帧显示 “some”，第三帧显示 “text}”，只有将所有帧组合起来才能得到完整的 flag。</p>
+<p>Frame Browser 功能让你能够系统地检查每一帧的内容。除此之外，GIF 动画中可能存在”隐藏帧”，即某些帧存在时间极短或在视觉上几乎透明，需要仔细分析才能发现。</p>
+<h3 id="多图组合分析"><a href="#多图组合分析" class="headerlink" title="多图组合分析"></a>多图组合分析</h3><p>有时 CTF 题目会提供两张看起来完全不同的图片，要求选手通过特定的组合方式揭示隐藏信息。这种题目通常会暗示使用的组合方式，例如”XOR”、”叠加”等关键词。</p>
+<p>操作步骤如下：</p>
+<ol>
+<li>点击 File → Open 加载第一张图片</li>
+<li>点击 Analyse → Image Combiner</li>
+<li>在弹出的窗口中点击第二张图片的浏览按钮，加载第二张图片</li>
+<li>选择组合模式（如 XOR、ADD 等）</li>
+<li>点击运算按钮查看结果</li>
+</ol>
+<p>如果第一次尝试未能得到有意义的结果，可以尝试不同的组合模式，直到找到隐藏内容。</p>
+<h2 id="例题"><a href="#例题" class="headerlink" title="例题"></a>例题</h2><p> [IceCTF 2016] [Stega 100 – Pretty Pixels] Write Up<br>题目名称：Pretty Pixels<br>题目描述：Don’t get me wrong, I love pretty colors as much as the next guy…but what does it mean? <a href="https://github.com/Doglists/CTF_Tools/raw/main/Stegsolve/pretty.png">pretty_pixels.png</a><br>Flag:IceCTF{puT_Th4t_1n_yoUr_cOlOrin9_Book_4nD_5moKe_1T}</p>
+<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>Stegsolve 作为一款经典的图像隐写分析工具，凭借其直观的图形界面和丰富的分析功能，成为了 CTF 选手和安全研究人员的必备工具。它涵盖了从基础的 LSB 提取到复杂的图像组合运算等各类分析场景，能够应对大多数图像隐写类题目。</p>
+<p>学习使用 Stegsolve 的关键在于理解其各项参数的实际含义，特别是通道、位平面、位顺序等概念。只有掌握了这些基础知识，才能在面对不同类型的隐写题目时灵活配置参数，成功提取出隐藏的秘密信息。</p>
 ]]></content>
       <tags>
         <tag>网络安全</tag>
