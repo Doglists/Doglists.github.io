@@ -1,128 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <search>
   <entry>
-    <title>Hello World</title>
-    <url>/2026/02/22/Hello_World/</url>
-    <content><![CDATA[<p>Welcome to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a> for more info. If you get any problems when using Hexo, you can find the answer in <a href="https://hexo.io/docs/troubleshooting.html">troubleshooting</a> or you can ask me on <a href="https://github.com/hexojs/hexo/issues">GitHub</a>.</p>
-<h1 id="Hello-World-Hello-Doglists"><a href="#Hello-World-Hello-Doglists" class="headerlink" title="Hello World!Hello Doglists!"></a>Hello World!Hello Doglists!</h1>]]></content>
-  </entry>
-  <entry>
-    <title>Quartus 汉化补丁更新：报错助手与工程跟随</title>
-    <url>/2026/12/02/Quartus-Hanhua-Update/</url>
-    <content><![CDATA[<p align="right">把错误翻译成能看懂的话，比把菜单翻译成中文更难。</p>
-
-<p><sub>版本号指补丁本身，与 Quartus 版本无关。</sub></p>
-<p>上一篇写的是界面汉化的原理和边界——哪些能翻、哪些一翻就坏。<br>这次更新换个方向：<strong>界面之外，编译报错怎么办。</strong></p>
-<p>Quartus 的报错是英文的，而且很长。一个 <code>Error (12006)</code> 后面往往跟着三行说明和一段「去官网知识库搜索」的提示。对刚接触 FPGA 的人来说，真正难的不是修 bug，而是先弄明白它在说什么。</p>
-<h2 id="只想装的话，看这一节"><a href="#只想装的话，看这一节" class="headerlink" title="只想装的话，看这一节"></a>只想装的话，看这一节</h2><p><strong>下载</strong>：<a href="/download/Quartus16-Hanhua-v1.2.zip">Quartus16-汉化补丁 v1.2</a>（896 KB）</p>
-<p>三步装完：</p>
-<ol>
-<li>解压，双击 <code>3-一键安装.exe</code>，它会自动找到 <code>...\quartus\bin64</code>；</li>
-<li>打开 Quartus，界面就是中文；报错助手随 Quartus 自动启动，关掉 Quartus 它自己退出；</li>
-<li>不想要了，双击 <code>4-一键卸载.exe</code>；或者直接删掉 <code>bin64\winmm.dll</code>，功能立即消失。</li>
-</ol>
-<p>适用 Quartus Prime 16.0 Standard x64。装错版本不会损坏安装，删掉 DLL 即恢复原状。</p>
-<hr>
-<h2 id="新增了什么"><a href="#新增了什么" class="headerlink" title="新增了什么"></a>新增了什么</h2><table>
-<thead>
-<tr>
-<th>功能</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>报错助手</td>
-<td>独立小程序，读 Quartus 生成的报告，用中文解释错误码</td>
-</tr>
-<tr>
-<td>错误码词表</td>
-<td>58 条高频错误，含「常见原因」和「处理建议」</td>
-</tr>
-<tr>
-<td>全量检索</td>
-<td>14,916 条官方报文入库，可按编号或关键字查</td>
-</tr>
-<tr>
-<td>工程自动跟随</td>
-<td>从窗口标题识别当前工程，切换工程自动更新</td>
-</tr>
-<tr>
-<td>托盘常驻</td>
-<td>不占任务栏，双击图标随时查看</td>
-</tr>
-<tr>
-<td>未收录收集</td>
-<td>遇到词表外的错误码自动记清单，便于后续补齐</td>
-</tr>
-</tbody></table>
-<h2 id="为什么不做进界面"><a href="#为什么不做进界面" class="headerlink" title="为什么不做进界面"></a>为什么不做进界面</h2><p>第一反应当然是「在 Messages 面板里直接显示中文」。我试过两种做法，都失败了。</p>
-<p><strong>第一种：悬停提示。</strong> 给每条消息挂 tooltip，鼠标停上去显示中文。实现很直接——在设置文本时顺手 <code>setToolTip()</code>。结果编译时 Quartus 卡住并退出：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">出错模块: MSVCR120.dll</span><br><span class="line">异常代码: 0xc0000409   ← 栈缓冲区溢出保护</span><br></pre></td></tr></table></figure>
-
-<p>原因是 <code>setToolTip</code> 内部要走 <code>setData</code> → 触发 <code>dataChanged</code> → 视图重绘。编译时消息成百上千条连续写入，重绘被放大成风暴。<strong>在批量更新的路径里改模型，哪怕改的是无关的 role，也会引发重绘。</strong></p>
-<p><strong>第二种：只读。</strong> 钩 <code>data(col, ToolTipRole)</code>，只在悬停时才返回中文，不写模型。思路是对的，但没等到验证就先不要发了——上一次的教训是「没在真实场景里跑过的东西不进包」。</p>
-<p>最后选了外部方案：<strong>独立进程只读报告文件</strong>。它崩了不影响 Quartus，Quartus 崩了也不关它的事。代价是多一个进程，收益是零风险。</p>
-<h2 id="报错助手怎么工作"><a href="#报错助手怎么工作" class="headerlink" title="报错助手怎么工作"></a>报错助手怎么工作</h2><p>Quartus 每次编译都会把报文写进工程目录：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;工程&gt;\output_files\*.map.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.fit.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.flow.rpt</span><br></pre></td></tr></table></figure>
-
-<p>助手每 1.5 秒检查这些文件的大小和时间戳，变了才重新解析，抽出 <code>Error</code> &#x2F; <code>Critical Warning</code> 行，按错误码查表。</p>
-<p>几个刻意的设计：</p>
-<p><strong>只认本次结果。</strong> 启动时记录时间戳，只解析之后写出的报告。刚打开工程时不会拿上次编译的旧报错来打扰你。</p>
-<p><strong>只列错误。</strong> <code>Warning</code> 和 <code>Info</code> 不列，<code>Peak virtual memory</code>、<code>Elapsed time</code> 这类统计行也过滤掉——它们以 <code>Error:</code> 开头，但根本不是错误。</p>
-<p><strong>显示位置。</strong> 每条给「错误码 + 中文 + 文件(行号)」，不显示来源文件：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">◆ 错误 10170（多处）</span><br><span class="line">   中文：Verilog 语法错误：编译器读到某个词时发现句子不完整或接不上。</span><br><span class="line">   原因：最常见——上一行少了分号；begin/end 不配对；else 前面没有 if。</span><br><span class="line">   建议：看它「期望」什么…先修最早报的那个错。</span><br><span class="line">   · Classtest3.v(71) — near text: &quot;else&quot;; expecting &quot;&lt;=&quot;, or &quot;=&quot;.</span><br><span class="line">   · Classtest3.v(89) — near text: &quot;endmodule&quot;; expecting &quot;end&quot;.</span><br></pre></td></tr></table></figure>
-
-<p>同一个错误码在多处出现时只写一次中文，下面列位置——否则同一段解释会重复三四遍。</p>
-<h2 id="新建文件为什么会闪退"><a href="#新建文件为什么会闪退" class="headerlink" title="新建文件为什么会闪退"></a>新建文件为什么会闪退</h2><p>更新发布后，有反馈：<strong>新建 Verilog 文件时 Quartus 直接闪退。</strong></p>
-<p>排查过程值得写下来，因为结论和我最初的判断完全相反。</p>
-<p>第一反应是「条目又被翻译了」。截图一看——新建对话框里的树仍然是英文：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">New Quartus Prime Project</span><br><span class="line">  Design Files</span><br><span class="line">    Verilog HDL File</span><br></pre></td></tr></table></figure>
-
-<p>翻译没有碰它。真正的变量是另一处改动：为了让悬停提示能读到英文原文，我把 <code>QTreeWidgetItem::text()</code> 的钩子从「仅诊断」改成了<strong>常驻</strong>。</p>
-<p>这个钩子每次读取条目文本都会执行。而 <code>sys_mdb</code> 在「新建」确认时正好要读条目文本，于是进入我们的钩子；钩子在 <code>text()</code> 内部又调用了 <code>data()</code> &#x2F; <code>QVariant::toString()</code>——<strong>重入</strong>，宿主抛异常，弹出「Sorry! The Quartus Prime software quit unexpectedly」。</p>
-<p>把它恢复成仅诊断模式，问题消失。</p>
-<p>教训很明确：<strong>读接口的钩子也可能有副作用。</strong> <code>text()</code> 看起来是纯读取，但它在 Qt 内部并不是叶子函数；在它里面再调 Qt 接口，就等于在别人的栈上再开一层。这类钩子要么完全无副作用，要么不装。</p>
-<p>顺带纠正我自己一个判断错误：我最初用「有没有生成 <code>.v</code> 文件」来判断新建是否成功，结果连原生 Quartus 都”没生成”——因为<strong>新文件要保存才落盘</strong>。这个错误的判据让我一度以为问题不在补丁。</p>
-<h2 id="未收录的错误码怎么处理"><a href="#未收录的错误码怎么处理" class="headerlink" title="未收录的错误码怎么处理"></a>未收录的错误码怎么处理</h2><p>14,916 条全量翻译不现实，机器直译的错误率高到没法看（”instantiate” 会被译成”实例化”，<br>但学生看不懂”实例化”是什么）。所以只人工写高频的，其余靠使用中积累。</p>
-<p><strong>第一步：自动记录。</strong> 助手遇到词表里没有的编号，会写进一个清单：</p>
-<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">%LOCALAPPDATA%\q16errwatch\unknown_codes.tsv</span><br><span class="line">12153\tCan&#x27;t place no-fit pin\tdemo.map.rpt\t2026-11-30 11:36</span><br></pre></td></tr></table></figure>
-
-<p>字段是「编号 &#x2F; 摘要 &#x2F; 来源文件 &#x2F; 时间」，制表符分隔。同一个编号只记一次，<br>窗口右上角的「未收录」按钮可以直接打开它。</p>
-<p><strong>第二步：把它变成词条。</strong> 两条路，选一条：</p>
-<ul>
-<li><strong>交给 AI 处理</strong>（推荐）：把清单内容贴给模型，附一句”按 <code>msg_index.xml</code> 的模板，<br>给每个编号写 中文 &#x2F; 原因 &#x2F; 建议 三行，面向刚学 FPGA 的人”。它会返回现成的 <code>zh.js</code> 条目，<br>人工过一遍即可。我自己的 58 条就是这么攒的——先让模型起草，再按实际报错场景改措辞。</li>
-<li><strong>自己写</strong>：照着现有条目改，一条三行，两分钟能写一条：</li>
-</ul>
-<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="string">&quot;12153&quot;</span>: &#123;</span><br><span class="line">  <span class="attr">z</span>: <span class="string">&quot;引脚放不下：约束把信号指到了不存在的管脚位置。&quot;</span>,</span><br><span class="line">  <span class="attr">c</span>: <span class="string">&quot;引脚分配表和芯片实际封装对不上，或同一个脚被分配了两次。&quot;</span>,</span><br><span class="line">  <span class="attr">f</span>: <span class="string">&quot;打开 Pin Planner 对照开发板原理图逐条核对；先把报错指向的那个脚删掉重分配。&quot;</span></span><br><span class="line">&#125;,</span><br></pre></td></tr></table></figure>
-
-<p><strong>第三步：重新生成。</strong> 词表不是运行时读的，要编译进程序：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="built_in">cd</span> errors</span><br><span class="line">python gen_err_zh.py      <span class="comment"># zh.js -&gt; src/hook/err_zh.h</span></span><br><span class="line"><span class="comment"># 然后重新构建，替换 bin64\q16_errwatch.exe</span></span><br></pre></td></tr></table></figure>
-
-<p>改一条、编译一次，大约一分钟。这也是为什么清单要攒一批再处理——单条改动的收益太低。</p>
-<p>这样词表跟着<strong>实际使用</strong>长，而不是凭感觉猜哪些错误重要。</p>
-<h2 id="已知局限"><a href="#已知局限" class="headerlink" title="已知局限"></a>已知局限</h2><p><strong>树与列表条目仍然无法汉化。</strong> 原因上一篇写过：<code>sys_mdb</code> 用显示文本查英文索引，中文名查不到就不执行，某些路径还会直接崩。这是设计上的硬边界，不是工作量问题。</p>
-<p><strong>只覆盖 Standard 16.0 x64。</strong> 钩子按导出符号名解析，理论上兼容 Qt4 时代的版本，但函数签名可能不同，不保证可用。装错版本不会损坏安装，删掉 DLL 即恢复。</p>
-<p><strong>报错助手只读报告，不读编译过程。</strong> 编译中途看不到变化，报告写完之后才会更新。</p>
-<h2 id="更新已有安装"><a href="#更新已有安装" class="headerlink" title="更新已有安装"></a>更新已有安装</h2><p>只换两个文件即可，不用重装：</p>
-<ul>
-<li>界面补丁：<code>bin64\winmm.dll</code></li>
-<li>报错助手：<code>bin64\q16_errwatch.exe</code>（删掉它就是关闭该功能，Quartus 不会报错）</li>
-</ul>
-<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>这次更新最花时间的不是写代码，是<strong>判断哪些东西不该做</strong>：悬停提示不该做进界面，<code>text()</code> 不该常驻，条目文本不该翻译。</p>
-<p>工具的价值不在于它能改多少，而在于改完之后，你还敢不敢用它跑一次正式的编译。</p>
-]]></content>
-      <tags>
-        <tag>逆向工程</tag>
-        <tag>工具使用</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>无意义</title>
-    <url>/2026/02/27/ReadMe/</url>
-    <content><![CDATA[<p>这是Doglists,一名网安专业的CTF业余新手爱好者(菜的一批)，我在同学<a href="https://frozenyears.github.io/">FrozenYears</a>的帮助下搭建了这个博客,会 （<strong><del>懒</del></strong>） 不定期地更新一些CTF解题过程。请多多指教！</p>
-]]></content>
-  </entry>
-  <entry>
     <title>Kali Linux 虚拟机安装避坑指南</title>
     <url>/2026/03/23/Kali-Linux/</url>
     <content><![CDATA[<p align="right">千篇一律的「下一步」教程看腻了？这篇让你少走三年弯路。</p>
@@ -251,9 +129,21 @@
 <p><strong>记住</strong>：最好的教程不是告诉你「做什么」，而是让你理解「为什么这样做」。</p>
 ]]></content>
       <tags>
-        <tag>工具使用</tag>
         <tag>网络安全</tag>
+        <tag>工具使用</tag>
       </tags>
+  </entry>
+  <entry>
+    <title>Hello World</title>
+    <url>/2026/02/22/Hello_World/</url>
+    <content><![CDATA[<p>Welcome to <a href="https://hexo.io/">Hexo</a>! This is your very first post. Check <a href="https://hexo.io/docs/">documentation</a> for more info. If you get any problems when using Hexo, you can find the answer in <a href="https://hexo.io/docs/troubleshooting.html">troubleshooting</a> or you can ask me on <a href="https://github.com/hexojs/hexo/issues">GitHub</a>.</p>
+<h1 id="Hello-World-Hello-Doglists"><a href="#Hello-World-Hello-Doglists" class="headerlink" title="Hello World!Hello Doglists!"></a>Hello World!Hello Doglists!</h1>]]></content>
+  </entry>
+  <entry>
+    <title>无意义</title>
+    <url>/2026/02/27/ReadMe/</url>
+    <content><![CDATA[<p>这是Doglists,一名网安专业的CTF业余新手爱好者(菜的一批)，我在同学<a href="https://frozenyears.github.io/">FrozenYears</a>的帮助下搭建了这个博客,会 （<strong><del>懒</del></strong>） 不定期地更新一些CTF解题过程。请多多指教！</p>
+]]></content>
   </entry>
   <entry>
     <title>TrueCrypt 开源磁盘加密完全指南</title>
@@ -375,6 +265,227 @@
 </ul>
 <h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>TrueCrypt 作为开源磁盘加密软件的先驱，其设计理念和技术实现影响深远。它首创的隐藏卷和隐藏操作系统概念，为数据隐私保护提供了独特的解决方案。虽然项目已停止开发，但其思想在 VeraCrypt 等继承者中得到了延续。</p>
 <p>学习 TrueCrypt 的关键在于理解加密的基本原理和正确使用方式。正确的加密实践可以有效保护数据，但任何技术都不是万能的——保持警惕、养成良好的安全习惯，才能真正保障我们的数字资产安全。</p>
+]]></content>
+      <tags>
+        <tag>网络安全</tag>
+        <tag>CTF</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>Quartus 汉化补丁更新：报错助手与工程跟随</title>
+    <url>/2026/12/02/Quartus-Hanhua-Update/</url>
+    <content><![CDATA[<p align="right">把错误翻译成能看懂的话，比把菜单翻译成中文更难。</p>
+
+<p><sub>版本号指补丁本身，与 Quartus 版本无关。</sub></p>
+<p>上一篇写的是界面汉化的原理和边界——哪些能翻、哪些一翻就坏。<br>这次更新换个方向：<strong>界面之外，编译报错怎么办。</strong></p>
+<p>Quartus 的报错是英文的，而且很长。一个 <code>Error (12006)</code> 后面往往跟着三行说明和一段「去官网知识库搜索」的提示。对刚接触 FPGA 的人来说，真正难的不是修 bug，而是先弄明白它在说什么。</p>
+<h2 id="只想装的话，看这一节"><a href="#只想装的话，看这一节" class="headerlink" title="只想装的话，看这一节"></a>只想装的话，看这一节</h2><p><strong>下载</strong>：<a href="/download/Quartus16-Hanhua-v1.2.zip">Quartus16-汉化补丁 v1.2</a>（896 KB）</p>
+<p>三步装完：</p>
+<ol>
+<li>解压，双击 <code>3-一键安装.exe</code>，它会自动找到 <code>...\quartus\bin64</code>；</li>
+<li>打开 Quartus，界面就是中文；报错助手随 Quartus 自动启动，关掉 Quartus 它自己退出；</li>
+<li>不想要了，双击 <code>4-一键卸载.exe</code>；或者直接删掉 <code>bin64\winmm.dll</code>，功能立即消失。</li>
+</ol>
+<p>适用 Quartus Prime 16.0 Standard x64。装错版本不会损坏安装，删掉 DLL 即恢复原状。</p>
+<hr>
+<h2 id="增加报错助手与工程跟随"><a href="#增加报错助手与工程跟随" class="headerlink" title="增加报错助手与工程跟随"></a>增加报错助手与工程跟随</h2><table>
+<thead>
+<tr>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>报错助手</td>
+<td>独立小程序，读 Quartus 生成的报告，用中文解释错误码</td>
+</tr>
+<tr>
+<td>错误码词表</td>
+<td>58 条高频错误，含「常见原因」和「处理建议」</td>
+</tr>
+<tr>
+<td>全量检索</td>
+<td>14,916 条官方报文入库，可按编号或关键字查</td>
+</tr>
+<tr>
+<td>工程自动跟随</td>
+<td>从窗口标题识别当前工程，切换工程自动更新</td>
+</tr>
+<tr>
+<td>托盘常驻</td>
+<td>不占任务栏，双击图标随时查看</td>
+</tr>
+<tr>
+<td>未收录收集</td>
+<td>遇到词表外的错误码自动记清单，便于后续补齐</td>
+</tr>
+</tbody></table>
+<h2 id="放弃把报错做进界面"><a href="#放弃把报错做进界面" class="headerlink" title="放弃把报错做进界面"></a>放弃把报错做进界面</h2><p>第一反应当然是「在 Messages 面板里直接显示中文」。我试过两种做法，都失败了。</p>
+<p><strong>第一种：悬停提示。</strong> 给每条消息挂 tooltip，鼠标停上去显示中文。实现很直接——在设置文本时顺手 <code>setToolTip()</code>。结果编译时 Quartus 卡住并退出：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">出错模块: MSVCR120.dll</span><br><span class="line">异常代码: 0xc0000409   ← 栈缓冲区溢出保护</span><br></pre></td></tr></table></figure>
+
+<p>原因是 <code>setToolTip</code> 内部要走 <code>setData</code> → 触发 <code>dataChanged</code> → 视图重绘。编译时消息成百上千条连续写入，重绘被放大成风暴。<strong>在批量更新的路径里改模型，哪怕改的是无关的 role，也会引发重绘。</strong></p>
+<p><strong>第二种：只读。</strong> 钩 <code>data(col, ToolTipRole)</code>，只在悬停时才返回中文，不写模型。思路是对的，但没等到验证就先不要发了——上一次的教训是「没在真实场景里跑过的东西不进包」。</p>
+<p>最后选了外部方案：<strong>独立进程只读报告文件</strong>。它崩了不影响 Quartus，Quartus 崩了也不关它的事。代价是多一个进程，收益是零风险。</p>
+<h2 id="解析编译报告"><a href="#解析编译报告" class="headerlink" title="解析编译报告"></a>解析编译报告</h2><p>Quartus 每次编译都会把报文写进工程目录：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">&lt;工程&gt;\output_files\*.map.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.fit.rpt</span><br><span class="line">&lt;工程&gt;\output_files\*.flow.rpt</span><br></pre></td></tr></table></figure>
+
+<p>助手每 1.5 秒检查这些文件的大小和时间戳，变了才重新解析，抽出 <code>Error</code> &#x2F; <code>Critical Warning</code> 行，按错误码查表。</p>
+<p>几个刻意的设计：</p>
+<p><strong>只认本次结果。</strong> 启动时记录时间戳，只解析之后写出的报告。刚打开工程时不会拿上次编译的旧报错来打扰你。</p>
+<p><strong>只列错误。</strong> <code>Warning</code> 和 <code>Info</code> 不列，<code>Peak virtual memory</code>、<code>Elapsed time</code> 这类统计行也过滤掉——它们以 <code>Error:</code> 开头，但根本不是错误。</p>
+<p><strong>显示位置。</strong> 每条给「错误码 + 中文 + 文件(行号)」，不显示来源文件：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">◆ 错误 10170（多处）</span><br><span class="line">   中文：Verilog 语法错误：编译器读到某个词时发现句子不完整或接不上。</span><br><span class="line">   原因：最常见——上一行少了分号；begin/end 不配对；else 前面没有 if。</span><br><span class="line">   建议：看它「期望」什么…先修最早报的那个错。</span><br><span class="line">   · Classtest3.v(71) — near text: &quot;else&quot;; expecting &quot;&lt;=&quot;, or &quot;=&quot;.</span><br><span class="line">   · Classtest3.v(89) — near text: &quot;endmodule&quot;; expecting &quot;end&quot;.</span><br></pre></td></tr></table></figure>
+
+<p>同一个错误码在多处出现时只写一次中文，下面列位置——否则同一段解释会重复三四遍。</p>
+<h2 id="排查新建文件闪退"><a href="#排查新建文件闪退" class="headerlink" title="排查新建文件闪退"></a>排查新建文件闪退</h2><p>更新发布后，有反馈：<strong>新建 Verilog 文件时 Quartus 直接闪退。</strong></p>
+<p>排查过程值得写下来，因为结论和我最初的判断完全相反。</p>
+<p>第一反应是「条目又被翻译了」。截图一看——新建对话框里的树仍然是英文：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">New Quartus Prime Project</span><br><span class="line">  Design Files</span><br><span class="line">    Verilog HDL File</span><br></pre></td></tr></table></figure>
+
+<p>翻译没有碰它。真正的变量是另一处改动：为了让悬停提示能读到英文原文，我把 <code>QTreeWidgetItem::text()</code> 的钩子从「仅诊断」改成了<strong>常驻</strong>。</p>
+<p>这个钩子每次读取条目文本都会执行。而 <code>sys_mdb</code> 在「新建」确认时正好要读条目文本，于是进入我们的钩子；钩子在 <code>text()</code> 内部又调用了 <code>data()</code> &#x2F; <code>QVariant::toString()</code>——<strong>重入</strong>，宿主抛异常，弹出「Sorry! The Quartus Prime software quit unexpectedly」。</p>
+<p>把它恢复成仅诊断模式，问题消失。</p>
+<p>教训很明确：<strong>读接口的钩子也可能有副作用。</strong> <code>text()</code> 看起来是纯读取，但它在 Qt 内部并不是叶子函数；在它里面再调 Qt 接口，就等于在别人的栈上再开一层。这类钩子要么完全无副作用，要么不装。</p>
+<p>顺带纠正我自己一个判断错误：我最初用「有没有生成 <code>.v</code> 文件」来判断新建是否成功，结果连原生 Quartus 都”没生成”——因为<strong>新文件要保存才落盘</strong>。这个错误的判据让我一度以为问题不在补丁。</p>
+<h2 id="处理新收录的错误码"><a href="#处理新收录的错误码" class="headerlink" title="处理新收录的错误码"></a>处理新收录的错误码</h2><p>14,916 条全量翻译不现实，机器直译的错误率高到没法看（”instantiate” 会被译成”实例化”，<br>但学生看不懂”实例化”是什么）。所以只人工写高频的，其余靠使用中积累。</p>
+<p><strong>第一步：自动记录。</strong> 助手遇到词表里没有的编号，会写进一个清单：</p>
+<figure class="highlight plaintext"><table><tr><td class="code"><pre><span class="line">%LOCALAPPDATA%\q16errwatch\unknown_codes.tsv</span><br><span class="line">12153\tCan&#x27;t place no-fit pin\tdemo.map.rpt\t2026-11-30 11:36</span><br></pre></td></tr></table></figure>
+
+<p>字段是「编号 &#x2F; 摘要 &#x2F; 来源文件 &#x2F; 时间」，制表符分隔。同一个编号只记一次，<br>窗口右上角的「未收录」按钮可以直接打开它。</p>
+<p><strong>第二步：把它变成词条。</strong> 两条路，选一条：</p>
+<ul>
+<li><strong>交给 AI 处理</strong>（推荐）：把清单内容贴给模型，附一句”按 <code>msg_index.xml</code> 的模板，<br>给每个编号写 中文 &#x2F; 原因 &#x2F; 建议 三行，面向刚学 FPGA 的人”。它会返回现成的 <code>zh.js</code> 条目，<br>人工过一遍即可。我自己的 58 条就是这么攒的——先让模型起草，再按实际报错场景改措辞。</li>
+<li><strong>自己写</strong>：照着现有条目改，一条三行，两分钟能写一条：</li>
+</ul>
+<figure class="highlight js"><table><tr><td class="code"><pre><span class="line"><span class="string">&quot;12153&quot;</span>: &#123;</span><br><span class="line">  <span class="attr">z</span>: <span class="string">&quot;引脚放不下：约束把信号指到了不存在的管脚位置。&quot;</span>,</span><br><span class="line">  <span class="attr">c</span>: <span class="string">&quot;引脚分配表和芯片实际封装对不上，或同一个脚被分配了两次。&quot;</span>,</span><br><span class="line">  <span class="attr">f</span>: <span class="string">&quot;打开 Pin Planner 对照开发板原理图逐条核对；先把报错指向的那个脚删掉重分配。&quot;</span></span><br><span class="line">&#125;,</span><br></pre></td></tr></table></figure>
+
+<p><strong>第三步：重新生成。</strong> 词表不是运行时读的，要编译进程序：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="built_in">cd</span> errors</span><br><span class="line">python gen_err_zh.py      <span class="comment"># zh.js -&gt; src/hook/err_zh.h</span></span><br><span class="line"><span class="comment"># 然后重新构建，替换 bin64\q16_errwatch.exe</span></span><br></pre></td></tr></table></figure>
+
+<p>改一条、编译一次，大约一分钟。这也是为什么清单要攒一批再处理——单条改动的收益太低。</p>
+<p>这样词表跟着<strong>实际使用</strong>长，而不是凭感觉猜哪些错误重要。</p>
+<h2 id="已知局限"><a href="#已知局限" class="headerlink" title="已知局限"></a>已知局限</h2><p><strong>树与列表条目仍然无法汉化。</strong> 原因上一篇写过：<code>sys_mdb</code> 用显示文本查英文索引，中文名查不到就不执行，某些路径还会直接崩。这是设计上的硬边界，不是工作量问题。</p>
+<p><strong>只覆盖 Standard 16.0 x64。</strong> 钩子按导出符号名解析，理论上兼容 Qt4 时代的版本，但函数签名可能不同，不保证可用。装错版本不会损坏安装，删掉 DLL 即恢复。</p>
+<p><strong>报错助手只读报告，不读编译过程。</strong> 编译中途看不到变化，报告写完之后才会更新。</p>
+<h2 id="更新已有安装"><a href="#更新已有安装" class="headerlink" title="更新已有安装"></a>更新已有安装</h2><p>只换两个文件即可，不用重装：</p>
+<ul>
+<li>界面补丁：<code>bin64\winmm.dll</code></li>
+<li>报错助手：<code>bin64\q16_errwatch.exe</code>（删掉它就是关闭该功能，Quartus 不会报错）</li>
+</ul>
+<h2 id="最后"><a href="#最后" class="headerlink" title="最后"></a>最后</h2><p>这次更新最花时间的不是写代码，是<strong>判断哪些东西不该做</strong>：悬停提示不该做进界面，<code>text()</code> 不该常驻，条目文本不该翻译。</p>
+<p>工具的价值不在于它能改多少，而在于改完之后，你还敢不敢用它跑一次正式的编译。</p>
+]]></content>
+      <tags>
+        <tag>工具使用</tag>
+        <tag>逆向工程</tag>
+      </tags>
+  </entry>
+  <entry>
+    <title>WinHex 十六进制编辑器完全指南</title>
+    <url>/2026/03/07/Winhex/</url>
+    <content><![CDATA[<p align="right">代码跑起来我们再聊。 —— Ward Cunningham</p>
+
+<h2 id="什么是-WinHex"><a href="#什么是-WinHex" class="headerlink" title="什么是 WinHex"></a>什么是 WinHex</h2><p>在网络安全领域，WinHex 是进行逆向分析、破解软件保护的有力工具。对于数据恢复工程师，它是救回丢失数据的必备利器。对于取证调查人员，WinHex 则是分析磁盘镜像、提取关键证据的核心工具。</p>
+<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>WinHex 是一款 Windows 平台专属的商业软件，由德国开发者 Stefan Fleischmann 开发，自1994年首次发布以来，已成为业界最受欢迎的十六进制编辑工具之一。在安装之前，需要确保系统满足基本要求。</p>
+<p>WinHex 支持 Windows XP 及以上版本（32位&#x2F;64位），建议使用 Windows 10 或更高版本以获得最佳兼容性。运行 WinHex 需要约 50MB 硬盘空间，部分功能需要管理员权限。</p>
+<h3 id="获取与安装"><a href="#获取与安装" class="headerlink" title="获取与安装"></a>获取与安装</h3><p>访问 <a href="https://www.winhex.com/">WinHex 官方网站</a>下载试用版或购买正式版。试用版功能完整但仅供个人学习使用，商业使用需购买授权。</p>
+<p>下载完成后，运行安装程序。安装过程简单直观，只需按照向导提示完成即可。安装完成后，从开始菜单或桌面快捷方式启动 WinHex。</p>
+<p>部分高级功能（如磁盘编辑、RAM 编辑）需要以管理员身份运行。右键单击 WinHex 快捷方式，选择”以管理员身份运行”即可。</p>
+<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><h3 id="界面布局"><a href="#界面布局" class="headerlink" title="界面布局"></a>界面布局</h3><p>WinHex 的主界面设计简洁高效，采用了经典的三栏布局结构。</p>
+<p>最上方是菜单栏和工具栏，提供文件操作、编辑功能、搜索功能等快捷入口。工具栏下方是地址栏，显示当前编辑位置的偏移量。</p>
+<p>主内容区同样采用三栏显示。左侧是偏移量栏，显示每个数据行的起始位置。中间是十六进制数据栏，以十六进制格式展示文件内容，每行显示16个字节。右侧是 ASCII 文本栏，显示对应的可读字符，非可打印字符用点号代替。</p>
+<p>这种布局让用户可以同时查看数据的十六进制表示和对应的 ASCII 形式，便于理解和定位特定内容。</p>
+<h3 id="十六进制编辑"><a href="#十六进制编辑" class="headerlink" title="十六进制编辑"></a>十六进制编辑</h3><p>WinHex 提供了强大的十六进制编辑能力，用户可以直接修改任意字节的数据。</p>
+<p>在十六进制面板中，单击任意字节即可进入编辑模式，输入新的十六进制值。ASCII 面板支持直接输入文本内容，WinHex 会自动转换为对应的十六进制值。</p>
+<p>编辑过程中，WinHex 支持无限次数的撤销和重做（Ctrl+Z 撤销，Ctrl+Y 重做），确保操作的安全性。修改后的内容会以不同颜色高亮显示，便于识别哪些字节被改动。</p>
+<p>用户可以设置编辑模式为覆盖模式或插入模式。覆盖模式会替换现有数据，插入模式会在当前位置插入新数据而保留原有内容。</p>
+<h3 id="磁盘与分区编辑"><a href="#磁盘与分区编辑" class="headerlink" title="磁盘与分区编辑"></a>磁盘与分区编辑</h3><p>WinHex 最强大的功能之一是直接访问磁盘底层数据，这使其成为专业用户不可或缺的工具。</p>
+<p>物理磁盘编辑允许用户直接读取和修改整个硬盘的原始数据，包括主引导记录（MBR）、分区表、引导扇区等关键区域。这一功能需要管理员权限，且操作风险极高，务必谨慎。</p>
+<p>逻辑分区编辑可以针对特定分区进行操作，查看和修改该分区的扇区数据。对于修复分区表错误、恢复误删除的分区等场景尤为有用。</p>
+<p>RAM 编辑是 WinHex 的进阶功能，允许用户查看和修改正在运行的程序内存数据。这一功能需要管理员权限，可用于调试运行中的程序、查找内存中的敏感数据等场景。</p>
+<p>磁盘镜像功能可以创建磁盘的位到位（bit-by-bit）镜像文件，完整保留磁盘的所有数据，包括已删除文件的残留数据，这对于取证分析尤为重要。</p>
+<h3 id="数据恢复"><a href="#数据恢复" class="headerlink" title="数据恢复"></a>数据恢复</h3><p>WinHex 内置的数据恢复功能使其成为数据救援的有力工具。</p>
+<p>文件恢复功能可以扫描磁盘，查找已删除但未被覆盖的文件。通过分析文件签名（文件头和文件尾的特征字节），WinHex 可以重建丢失的文件。</p>
+<p>签名扫描功能允许用户定义特定的文件类型签名，让 WinHex 从磁盘空闲空间中搜索匹配的文件碎片并进行重组。这一功能对于从格式化或损坏的磁盘中恢复数据特别有效。</p>
+<p>在尝试恢复数据之前，建议先创建磁盘镜像，以免对原始数据造成进一步损坏。WinHex 的镜像功能可以完整复制磁盘的所有内容，包括已删除文件的残留数据。</p>
+<h3 id="计算机取证"><a href="#计算机取证" class="headerlink" title="计算机取证"></a>计算机取证</h3><p>WinHex 在数字取证领域应用广泛，是取证调查人员的重要工具。</p>
+<p>哈希计算功能可以计算文件和磁盘的哈希值（支持 MD5、SHA-1、SHA-256 等多种算法），用于验证数据完整性或固定证据。取证过程中，对关键证据计算哈希值是标准流程。</p>
+<p>磁盘克隆功能可以精确复制磁盘，保留所有时间戳和文件属性。克隆后的镜像可以用于分析，而不影响原始证据。</p>
+<p>空闲空间分析可以扫描磁盘的未分配空间，搜索可能被删除但尚未覆盖的数据。这些残留数据往往包含重要的取证信息。</p>
+<p>模式搜索功能可以在整个磁盘中查找特定模式的字节序列，例如特定的字符串、文件片段或恶意软件特征码。</p>
+<h3 id="模板系统"><a href="#模板系统" class="headerlink" title="模板系统"></a>模板系统</h3><p>WinHex 提供了强大的数据模板功能，可以解析特定文件格式的结构，以可视化方式显示复杂数据。</p>
+<p>内置模板覆盖了多种常见文件格式，包括 PE（Windows 可执行文件）、ELF（Linux 可执行文件）、JPEG、PNG、AVI、MP3 等。使用模板可以快速定位文件中的关键数据结构，如文件头、节表、重定位表等。</p>
+<p>用户还可以创建自定义模板，定义特定文件格式的结构。模板使用结构化描述语言，可以定义各种数据类型（字节、字、双字、字符串等）和它们在文件中的位置。</p>
+<p>模板功能大大简化了二进制数据的分析过程，使得即使不熟悉特定文件格式的用户也能快速理解文件结构。</p>
+<h3 id="脚本与自动化"><a href="#脚本与自动化" class="headerlink" title="脚本与自动化"></a>脚本与自动化</h3><p>WinHex 支持脚本编写，可以自动化重复性任务，提高工作效率。</p>
+<p>内置脚本语言提供了丰富的命令，用于文件操作、数据搜索、修改、条件判断等。通过编写脚本，用户可以批量处理文件、执行复杂的搜索操作、自动化的数据提取等。</p>
+<p>WinHex 还支持 JavaScript 脚本编写，利用 JavaScript 的灵活性实现更复杂的自动化任务。</p>
+<p>命令行版本（WinHex.exe）支持非交互式运行，可以从命令行传递参数执行特定操作。这使得 WinHex 可以集成到自动化工作流程中，实现批量处理。</p>
+<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="修复损坏的文件"><a href="#修复损坏的文件" class="headerlink" title="修复损坏的文件"></a>修复损坏的文件</h3><p>当某个文件无法正常打开时，往往是文件头部被损坏。通过 WinHex 可以进行修复：</p>
+<p>首先打开损坏的文件，观察文件头部的十六进制数据。然后找一个相同类型且正常工作的文件，对比两者的头部结构。根据正常文件的头部格式，修复损坏的字节数据。最后保存文件并尝试用正常程序打开。</p>
+<p>常见的文件头部修复包括：修复 EXE 文件的 MZ 签名、修复 JPEG 文件的 SOI 标记、修复 ZIP 文件的 PK 签名等。</p>
+<h3 id="软件逆向与破解"><a href="#软件逆向与破解" class="headerlink" title="软件逆向与破解"></a>软件逆向与破解</h3><p>WinHex 是软件逆向工程的重要工具，广泛用于软件破解和破解研究。</p>
+<p>修改程序字符串是常见操作之一。通过搜索程序中的特定字符串（如”注册成功”、”Trial”等），可以定位相关代码并进行修改，去除软件的功能限制或时间限制。</p>
+<p>修改程序中的标志位也是常用技巧。许多软件使用特定的标志字节来控制功能开启、试用期判断等，通过修改这些标志可以绕过限制。</p>
+<p>分析程序的注册验证逻辑需要一定的逆向知识，通过跟踪程序的验证流程，找到关键的跳转指令或比较操作，进行_patch_绕过验证。</p>
+<h3 id="数字取证调查"><a href="#数字取证调查" class="headerlink" title="数字取证调查"></a>数字取证调查</h3><p>取证调查中，WinHex 用于获取和分析关键证据。</p>
+<p>检查磁盘隐藏数据是取证的基本操作。分析磁盘空闲空间，搜索被删除但未覆盖的文件内容，寻找可能的敏感信息。</p>
+<p>恢复已删除文件是取证的重要环节。通过分析文件签名和磁盘结构，恢复被删除但仍有残留数据的文件。</p>
+<p>分析恶意软件行为是安全取证的高级应用。通过分析恶意软件在磁盘上的痕迹，了解其感染范围和破坏程度。</p>
+<h3 id="游戏修改"><a href="#游戏修改" class="headerlink" title="游戏修改"></a>游戏修改</h3><p>游戏修改是 WinHex 的娱乐应用领域之一。</p>
+<p>修改游戏存档是常见操作。通过分析存档文件的结构，定位金钱、经验值、等级等数值的位置，直接修改数值。</p>
+<p>内存修改是更进阶的玩法。通过 RAM 编辑功能，实时修改游戏运行时的内存数据，实现无限金钱、无敌等效果。</p>
+<h3 id="密码恢复"><a href="#密码恢复" class="headerlink" title="密码恢复"></a>密码恢复</h3><p>WinHex 可以用于分析某些类型密码的存储和验证机制。</p>
+<p>分析密码存储位置是密码恢复的第一步。通过搜索内存或文件中的密码相关字符串，定位密码的存储位置。</p>
+<p>提取遗忘密码需要了解密码的加密方式。对于某些简单加密，可以分析算法并尝试解密。</p>
+<h2 id="常用操作参考"><a href="#常用操作参考" class="headerlink" title="常用操作参考"></a>常用操作参考</h2><h3 id="快捷键"><a href="#快捷键" class="headerlink" title="快捷键"></a>快捷键</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">Ctrl+O          <span class="comment"># 打开文件</span></span><br><span class="line">Ctrl+S          <span class="comment"># 保存</span></span><br><span class="line">Ctrl+Z          <span class="comment"># 撤销</span></span><br><span class="line">Ctrl+Y          <span class="comment"># 重做</span></span><br><span class="line">Ctrl+F          <span class="comment"># 查找</span></span><br><span class="line">Ctrl+G          <span class="comment"># 跳转到指定偏移量</span></span><br><span class="line">Ctrl+C          <span class="comment"># 复制</span></span><br><span class="line">Ctrl+V          <span class="comment"># 粘贴</span></span><br><span class="line">F3              <span class="comment"># 查找下一个</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="搜索功能"><a href="#搜索功能" class="headerlink" title="搜索功能"></a>搜索功能</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 搜索十六进制数据</span></span><br><span class="line">Ctrl+F，输入要搜索的十六进制值，如：4D 5A</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜索 ASCII 字符串</span></span><br><span class="line">Ctrl+F，切换到 ASCII 模式，输入要搜索的文本</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜索 Unicode 字符串  </span></span><br><span class="line">Ctrl+F，切换到 Unicode 模式，输入要搜索的中文或 Unicode 文本</span><br></pre></td></tr></table></figure>
+
+<h3 id="磁盘操作"><a href="#磁盘操作" class="headerlink" title="磁盘操作"></a>磁盘操作</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 打开物理磁盘</span></span><br><span class="line">菜单：文件 -&gt; 打开 -&gt; 选择<span class="string">&quot;磁盘&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 打开逻辑分区</span></span><br><span class="line">菜单：文件 -&gt; 打开 -&gt; 选择分区</span><br><span class="line"></span><br><span class="line"><span class="comment"># 创建磁盘镜像</span></span><br><span class="line">菜单：工具 -&gt; 创建磁盘镜像</span><br></pre></td></tr></table></figure>
+
+<h3 id="取证功能"><a href="#取证功能" class="headerlink" title="取证功能"></a>取证功能</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 计算哈希值</span></span><br><span class="line">菜单：工具 -&gt; 计算哈希值</span><br><span class="line"></span><br><span class="line"><span class="comment"># 分析空闲空间</span></span><br><span class="line">菜单：工具 -&gt; 磁盘空闲空间分析</span><br><span class="line"></span><br><span class="line"><span class="comment"># 签名扫描</span></span><br><span class="line">菜单：工具 -&gt; 根据签名搜索</span><br></pre></td></tr></table></figure>
+
+<h2 id="版本与授权"><a href="#版本与授权" class="headerlink" title="版本与授权"></a>版本与授权</h2><p>WinHex 提供多个版本以满足不同用户需求：</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>适用人群</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Standard</td>
+<td>普通用户</td>
+<td>基础十六进制编辑</td>
+</tr>
+<tr>
+<td>Professional</td>
+<td>专业用户</td>
+<td>完整功能、磁盘编辑</td>
+</tr>
+<tr>
+<td>Forensics</td>
+<td>取证人员</td>
+<td>专业取证功能、命令行支持</td>
+</tr>
+<tr>
+<td>X-Ways Forensics</td>
+<td>取证机构</td>
+<td>企业级取证分析平台</td>
+</tr>
+</tbody></table>
+<h2 id="替代方案"><a href="#替代方案" class="headerlink" title="替代方案"></a>替代方案</h2><p>虽然 WinHex 功能强大，但作为商业软件需要付费购买。以下是一些开源替代品：</p>
+<ul>
+<li><strong>HxD</strong>：免费开源的十六进制编辑器，支持 Windows</li>
+<li><strong>wxHexEditor</strong>：跨平台十六进制编辑器，支持 Windows、Linux、macOS</li>
+<li><strong>Ghex</strong>：Linux 平台 GNOME 十六进制编辑器</li>
+<li><strong>Disk Editor</strong>：开源磁盘编辑工具</li>
+</ul>
+<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>WinHex 是一款真正的”瑞士军刀”级工具，它的存在让技术人员能够在最底层的二进制层面理解和操作数据。虽然它的界面看起来有些复古，功能也相当专业，但正是这种专注于核心功能的设计，使其成为程序员、安全研究员、取证专家和系统管理员不可或缺的工具。</p>
+<p>学习 WinHex 的关键在于理解文件格式的底层结构。建议从简单的文件格式开始，逐步了解各种文件的头部结构。随着经验积累，你将能够快速定位和分析复杂的二进制数据，成为真正的逆向工程专家。</p>
 ]]></content>
       <tags>
         <tag>网络安全</tag>
@@ -567,117 +678,6 @@
 <h2 id="例题"><a href="#例题" class="headerlink" title="例题"></a>例题</h2><p> [IceCTF 2016] [Stega 100 – Pretty Pixels] Write Up<br>题目名称：Pretty Pixels<br>题目描述：Don’t get me wrong, I love pretty colors as much as the next guy…but what does it mean? <a href="https://github.com/Doglists/CTF_Tools/raw/main/Stegsolve/pretty.png">pretty_pixels.png</a><br>Flag:IceCTF{puT_Th4t_1n_yoUr_cOlOrin9_Book_4nD_5moKe_1T}</p>
 <h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>Stegsolve 作为一款经典的图像隐写分析工具，凭借其直观的图形界面和丰富的分析功能，成为了 CTF 选手和安全研究人员的必备工具。它涵盖了从基础的 LSB 提取到复杂的图像组合运算等各类分析场景，能够应对大多数图像隐写类题目。</p>
 <p>学习使用 Stegsolve 的关键在于理解其各项参数的实际含义，特别是通道、位平面、位顺序等概念。只有掌握了这些基础知识，才能在面对不同类型的隐写题目时灵活配置参数，成功提取出隐藏的秘密信息。</p>
-]]></content>
-      <tags>
-        <tag>网络安全</tag>
-        <tag>CTF</tag>
-      </tags>
-  </entry>
-  <entry>
-    <title>WinHex 十六进制编辑器完全指南</title>
-    <url>/2026/03/07/Winhex/</url>
-    <content><![CDATA[<p align="right">代码跑起来我们再聊。 —— Ward Cunningham</p>
-
-<h2 id="什么是-WinHex"><a href="#什么是-WinHex" class="headerlink" title="什么是 WinHex"></a>什么是 WinHex</h2><p>在网络安全领域，WinHex 是进行逆向分析、破解软件保护的有力工具。对于数据恢复工程师，它是救回丢失数据的必备利器。对于取证调查人员，WinHex 则是分析磁盘镜像、提取关键证据的核心工具。</p>
-<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>WinHex 是一款 Windows 平台专属的商业软件，由德国开发者 Stefan Fleischmann 开发，自1994年首次发布以来，已成为业界最受欢迎的十六进制编辑工具之一。在安装之前，需要确保系统满足基本要求。</p>
-<p>WinHex 支持 Windows XP 及以上版本（32位&#x2F;64位），建议使用 Windows 10 或更高版本以获得最佳兼容性。运行 WinHex 需要约 50MB 硬盘空间，部分功能需要管理员权限。</p>
-<h3 id="获取与安装"><a href="#获取与安装" class="headerlink" title="获取与安装"></a>获取与安装</h3><p>访问 <a href="https://www.winhex.com/">WinHex 官方网站</a>下载试用版或购买正式版。试用版功能完整但仅供个人学习使用，商业使用需购买授权。</p>
-<p>下载完成后，运行安装程序。安装过程简单直观，只需按照向导提示完成即可。安装完成后，从开始菜单或桌面快捷方式启动 WinHex。</p>
-<p>部分高级功能（如磁盘编辑、RAM 编辑）需要以管理员身份运行。右键单击 WinHex 快捷方式，选择”以管理员身份运行”即可。</p>
-<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><h3 id="界面布局"><a href="#界面布局" class="headerlink" title="界面布局"></a>界面布局</h3><p>WinHex 的主界面设计简洁高效，采用了经典的三栏布局结构。</p>
-<p>最上方是菜单栏和工具栏，提供文件操作、编辑功能、搜索功能等快捷入口。工具栏下方是地址栏，显示当前编辑位置的偏移量。</p>
-<p>主内容区同样采用三栏显示。左侧是偏移量栏，显示每个数据行的起始位置。中间是十六进制数据栏，以十六进制格式展示文件内容，每行显示16个字节。右侧是 ASCII 文本栏，显示对应的可读字符，非可打印字符用点号代替。</p>
-<p>这种布局让用户可以同时查看数据的十六进制表示和对应的 ASCII 形式，便于理解和定位特定内容。</p>
-<h3 id="十六进制编辑"><a href="#十六进制编辑" class="headerlink" title="十六进制编辑"></a>十六进制编辑</h3><p>WinHex 提供了强大的十六进制编辑能力，用户可以直接修改任意字节的数据。</p>
-<p>在十六进制面板中，单击任意字节即可进入编辑模式，输入新的十六进制值。ASCII 面板支持直接输入文本内容，WinHex 会自动转换为对应的十六进制值。</p>
-<p>编辑过程中，WinHex 支持无限次数的撤销和重做（Ctrl+Z 撤销，Ctrl+Y 重做），确保操作的安全性。修改后的内容会以不同颜色高亮显示，便于识别哪些字节被改动。</p>
-<p>用户可以设置编辑模式为覆盖模式或插入模式。覆盖模式会替换现有数据，插入模式会在当前位置插入新数据而保留原有内容。</p>
-<h3 id="磁盘与分区编辑"><a href="#磁盘与分区编辑" class="headerlink" title="磁盘与分区编辑"></a>磁盘与分区编辑</h3><p>WinHex 最强大的功能之一是直接访问磁盘底层数据，这使其成为专业用户不可或缺的工具。</p>
-<p>物理磁盘编辑允许用户直接读取和修改整个硬盘的原始数据，包括主引导记录（MBR）、分区表、引导扇区等关键区域。这一功能需要管理员权限，且操作风险极高，务必谨慎。</p>
-<p>逻辑分区编辑可以针对特定分区进行操作，查看和修改该分区的扇区数据。对于修复分区表错误、恢复误删除的分区等场景尤为有用。</p>
-<p>RAM 编辑是 WinHex 的进阶功能，允许用户查看和修改正在运行的程序内存数据。这一功能需要管理员权限，可用于调试运行中的程序、查找内存中的敏感数据等场景。</p>
-<p>磁盘镜像功能可以创建磁盘的位到位（bit-by-bit）镜像文件，完整保留磁盘的所有数据，包括已删除文件的残留数据，这对于取证分析尤为重要。</p>
-<h3 id="数据恢复"><a href="#数据恢复" class="headerlink" title="数据恢复"></a>数据恢复</h3><p>WinHex 内置的数据恢复功能使其成为数据救援的有力工具。</p>
-<p>文件恢复功能可以扫描磁盘，查找已删除但未被覆盖的文件。通过分析文件签名（文件头和文件尾的特征字节），WinHex 可以重建丢失的文件。</p>
-<p>签名扫描功能允许用户定义特定的文件类型签名，让 WinHex 从磁盘空闲空间中搜索匹配的文件碎片并进行重组。这一功能对于从格式化或损坏的磁盘中恢复数据特别有效。</p>
-<p>在尝试恢复数据之前，建议先创建磁盘镜像，以免对原始数据造成进一步损坏。WinHex 的镜像功能可以完整复制磁盘的所有内容，包括已删除文件的残留数据。</p>
-<h3 id="计算机取证"><a href="#计算机取证" class="headerlink" title="计算机取证"></a>计算机取证</h3><p>WinHex 在数字取证领域应用广泛，是取证调查人员的重要工具。</p>
-<p>哈希计算功能可以计算文件和磁盘的哈希值（支持 MD5、SHA-1、SHA-256 等多种算法），用于验证数据完整性或固定证据。取证过程中，对关键证据计算哈希值是标准流程。</p>
-<p>磁盘克隆功能可以精确复制磁盘，保留所有时间戳和文件属性。克隆后的镜像可以用于分析，而不影响原始证据。</p>
-<p>空闲空间分析可以扫描磁盘的未分配空间，搜索可能被删除但尚未覆盖的数据。这些残留数据往往包含重要的取证信息。</p>
-<p>模式搜索功能可以在整个磁盘中查找特定模式的字节序列，例如特定的字符串、文件片段或恶意软件特征码。</p>
-<h3 id="模板系统"><a href="#模板系统" class="headerlink" title="模板系统"></a>模板系统</h3><p>WinHex 提供了强大的数据模板功能，可以解析特定文件格式的结构，以可视化方式显示复杂数据。</p>
-<p>内置模板覆盖了多种常见文件格式，包括 PE（Windows 可执行文件）、ELF（Linux 可执行文件）、JPEG、PNG、AVI、MP3 等。使用模板可以快速定位文件中的关键数据结构，如文件头、节表、重定位表等。</p>
-<p>用户还可以创建自定义模板，定义特定文件格式的结构。模板使用结构化描述语言，可以定义各种数据类型（字节、字、双字、字符串等）和它们在文件中的位置。</p>
-<p>模板功能大大简化了二进制数据的分析过程，使得即使不熟悉特定文件格式的用户也能快速理解文件结构。</p>
-<h3 id="脚本与自动化"><a href="#脚本与自动化" class="headerlink" title="脚本与自动化"></a>脚本与自动化</h3><p>WinHex 支持脚本编写，可以自动化重复性任务，提高工作效率。</p>
-<p>内置脚本语言提供了丰富的命令，用于文件操作、数据搜索、修改、条件判断等。通过编写脚本，用户可以批量处理文件、执行复杂的搜索操作、自动化的数据提取等。</p>
-<p>WinHex 还支持 JavaScript 脚本编写，利用 JavaScript 的灵活性实现更复杂的自动化任务。</p>
-<p>命令行版本（WinHex.exe）支持非交互式运行，可以从命令行传递参数执行特定操作。这使得 WinHex 可以集成到自动化工作流程中，实现批量处理。</p>
-<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="修复损坏的文件"><a href="#修复损坏的文件" class="headerlink" title="修复损坏的文件"></a>修复损坏的文件</h3><p>当某个文件无法正常打开时，往往是文件头部被损坏。通过 WinHex 可以进行修复：</p>
-<p>首先打开损坏的文件，观察文件头部的十六进制数据。然后找一个相同类型且正常工作的文件，对比两者的头部结构。根据正常文件的头部格式，修复损坏的字节数据。最后保存文件并尝试用正常程序打开。</p>
-<p>常见的文件头部修复包括：修复 EXE 文件的 MZ 签名、修复 JPEG 文件的 SOI 标记、修复 ZIP 文件的 PK 签名等。</p>
-<h3 id="软件逆向与破解"><a href="#软件逆向与破解" class="headerlink" title="软件逆向与破解"></a>软件逆向与破解</h3><p>WinHex 是软件逆向工程的重要工具，广泛用于软件破解和破解研究。</p>
-<p>修改程序字符串是常见操作之一。通过搜索程序中的特定字符串（如”注册成功”、”Trial”等），可以定位相关代码并进行修改，去除软件的功能限制或时间限制。</p>
-<p>修改程序中的标志位也是常用技巧。许多软件使用特定的标志字节来控制功能开启、试用期判断等，通过修改这些标志可以绕过限制。</p>
-<p>分析程序的注册验证逻辑需要一定的逆向知识，通过跟踪程序的验证流程，找到关键的跳转指令或比较操作，进行_patch_绕过验证。</p>
-<h3 id="数字取证调查"><a href="#数字取证调查" class="headerlink" title="数字取证调查"></a>数字取证调查</h3><p>取证调查中，WinHex 用于获取和分析关键证据。</p>
-<p>检查磁盘隐藏数据是取证的基本操作。分析磁盘空闲空间，搜索被删除但未覆盖的文件内容，寻找可能的敏感信息。</p>
-<p>恢复已删除文件是取证的重要环节。通过分析文件签名和磁盘结构，恢复被删除但仍有残留数据的文件。</p>
-<p>分析恶意软件行为是安全取证的高级应用。通过分析恶意软件在磁盘上的痕迹，了解其感染范围和破坏程度。</p>
-<h3 id="游戏修改"><a href="#游戏修改" class="headerlink" title="游戏修改"></a>游戏修改</h3><p>游戏修改是 WinHex 的娱乐应用领域之一。</p>
-<p>修改游戏存档是常见操作。通过分析存档文件的结构，定位金钱、经验值、等级等数值的位置，直接修改数值。</p>
-<p>内存修改是更进阶的玩法。通过 RAM 编辑功能，实时修改游戏运行时的内存数据，实现无限金钱、无敌等效果。</p>
-<h3 id="密码恢复"><a href="#密码恢复" class="headerlink" title="密码恢复"></a>密码恢复</h3><p>WinHex 可以用于分析某些类型密码的存储和验证机制。</p>
-<p>分析密码存储位置是密码恢复的第一步。通过搜索内存或文件中的密码相关字符串，定位密码的存储位置。</p>
-<p>提取遗忘密码需要了解密码的加密方式。对于某些简单加密，可以分析算法并尝试解密。</p>
-<h2 id="常用操作参考"><a href="#常用操作参考" class="headerlink" title="常用操作参考"></a>常用操作参考</h2><h3 id="快捷键"><a href="#快捷键" class="headerlink" title="快捷键"></a>快捷键</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">Ctrl+O          <span class="comment"># 打开文件</span></span><br><span class="line">Ctrl+S          <span class="comment"># 保存</span></span><br><span class="line">Ctrl+Z          <span class="comment"># 撤销</span></span><br><span class="line">Ctrl+Y          <span class="comment"># 重做</span></span><br><span class="line">Ctrl+F          <span class="comment"># 查找</span></span><br><span class="line">Ctrl+G          <span class="comment"># 跳转到指定偏移量</span></span><br><span class="line">Ctrl+C          <span class="comment"># 复制</span></span><br><span class="line">Ctrl+V          <span class="comment"># 粘贴</span></span><br><span class="line">F3              <span class="comment"># 查找下一个</span></span><br></pre></td></tr></table></figure>
-
-<h3 id="搜索功能"><a href="#搜索功能" class="headerlink" title="搜索功能"></a>搜索功能</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 搜索十六进制数据</span></span><br><span class="line">Ctrl+F，输入要搜索的十六进制值，如：4D 5A</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜索 ASCII 字符串</span></span><br><span class="line">Ctrl+F，切换到 ASCII 模式，输入要搜索的文本</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜索 Unicode 字符串  </span></span><br><span class="line">Ctrl+F，切换到 Unicode 模式，输入要搜索的中文或 Unicode 文本</span><br></pre></td></tr></table></figure>
-
-<h3 id="磁盘操作"><a href="#磁盘操作" class="headerlink" title="磁盘操作"></a>磁盘操作</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 打开物理磁盘</span></span><br><span class="line">菜单：文件 -&gt; 打开 -&gt; 选择<span class="string">&quot;磁盘&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 打开逻辑分区</span></span><br><span class="line">菜单：文件 -&gt; 打开 -&gt; 选择分区</span><br><span class="line"></span><br><span class="line"><span class="comment"># 创建磁盘镜像</span></span><br><span class="line">菜单：工具 -&gt; 创建磁盘镜像</span><br></pre></td></tr></table></figure>
-
-<h3 id="取证功能"><a href="#取证功能" class="headerlink" title="取证功能"></a>取证功能</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 计算哈希值</span></span><br><span class="line">菜单：工具 -&gt; 计算哈希值</span><br><span class="line"></span><br><span class="line"><span class="comment"># 分析空闲空间</span></span><br><span class="line">菜单：工具 -&gt; 磁盘空闲空间分析</span><br><span class="line"></span><br><span class="line"><span class="comment"># 签名扫描</span></span><br><span class="line">菜单：工具 -&gt; 根据签名搜索</span><br></pre></td></tr></table></figure>
-
-<h2 id="版本与授权"><a href="#版本与授权" class="headerlink" title="版本与授权"></a>版本与授权</h2><p>WinHex 提供多个版本以满足不同用户需求：</p>
-<table>
-<thead>
-<tr>
-<th>版本</th>
-<th>适用人群</th>
-<th>功能</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Standard</td>
-<td>普通用户</td>
-<td>基础十六进制编辑</td>
-</tr>
-<tr>
-<td>Professional</td>
-<td>专业用户</td>
-<td>完整功能、磁盘编辑</td>
-</tr>
-<tr>
-<td>Forensics</td>
-<td>取证人员</td>
-<td>专业取证功能、命令行支持</td>
-</tr>
-<tr>
-<td>X-Ways Forensics</td>
-<td>取证机构</td>
-<td>企业级取证分析平台</td>
-</tr>
-</tbody></table>
-<h2 id="替代方案"><a href="#替代方案" class="headerlink" title="替代方案"></a>替代方案</h2><p>虽然 WinHex 功能强大，但作为商业软件需要付费购买。以下是一些开源替代品：</p>
-<ul>
-<li><strong>HxD</strong>：免费开源的十六进制编辑器，支持 Windows</li>
-<li><strong>wxHexEditor</strong>：跨平台十六进制编辑器，支持 Windows、Linux、macOS</li>
-<li><strong>Ghex</strong>：Linux 平台 GNOME 十六进制编辑器</li>
-<li><strong>Disk Editor</strong>：开源磁盘编辑工具</li>
-</ul>
-<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>WinHex 是一款真正的”瑞士军刀”级工具，它的存在让技术人员能够在最底层的二进制层面理解和操作数据。虽然它的界面看起来有些复古，功能也相当专业，但正是这种专注于核心功能的设计，使其成为程序员、安全研究员、取证专家和系统管理员不可或缺的工具。</p>
-<p>学习 WinHex 的关键在于理解文件格式的底层结构。建议从简单的文件格式开始，逐步了解各种文件的头部结构。随着经验积累，你将能够快速定位和分析复杂的二进制数据，成为真正的逆向工程专家。</p>
 ]]></content>
       <tags>
         <tag>网络安全</tag>
