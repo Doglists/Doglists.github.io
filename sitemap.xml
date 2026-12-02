@@ -11,6 +11,15 @@
   </url>
   
   <url>
+    <loc>https://doglists.github.io/changelog/index.html</loc>
+    
+    <lastmod>2026-12-02</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://doglists.github.io/2026/11/28/Quartus-16-Hanhua/</loc>
     
     <lastmod>2026-11-28</lastmod>
