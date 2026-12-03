@@ -84,7 +84,7 @@
   中文译文为学习用途的人工整理，与 Intel/Altera 官方无关。按 <kbd>/</kbd> 可快速回到搜索框。
 </footer>
 
-<script src="data.js"></script>
+<script src="data.js" onerror="window.__DATA_FAIL=1"></script>
 <script src="zh.js"></script>
 <script src="zh_more.js"></script>
 <script>
@@ -155,6 +155,17 @@
   function tip(r) {
     for (var i = 0; i < TIPS.length; i++) if (TIPS[i][0].test(r.en)) return TIPS[i][1];
     return '';
+  }
+
+  if (!rows.length) {
+    document.getElementById('total').textContent = '0';
+    document.getElementById('zhcount').textContent = String(Object.keys(ZH).length);
+    document.getElementById('list').innerHTML =
+      '<div class="empty">数据文件没有加载成功（data.js）。<br>' +
+      '如果是本地打开，请确认 index.html 与 data.js 在同一个文件夹；<br>' +
+      '在线打开的话，刷新一次即可。<br><button class="copy" style="float:none;margin-top:12px" ' +
+      'onclick="location.reload()">重新加载</button></div>';
+    return;
   }
 
   document.getElementById('total').textContent = rows.length;
