@@ -301,6 +301,12 @@
     render();
   });
 
+  /* 支持 ?q=12006 直接定位（报错助手的「在线查」按钮会带上） */
+  (function () {
+    var v = new URLSearchParams(location.search).get('q');
+    if (v) q.value = v;
+  })();
+
   document.addEventListener('keydown', function (e) {
     if (e.key === '/' && document.activeElement !== q) {
       e.preventDefault();
