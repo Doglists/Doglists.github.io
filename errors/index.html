@@ -81,6 +81,7 @@
 
 <script src="data.js"></script>
 <script src="zh.js"></script>
+<script src="zh_more.js"></script>
 <script>
 (function () {
   var ZH = window.QZH || {};
@@ -99,11 +100,19 @@
     return {
       id: r[0], h: r[1], t: r[2], m: r[3], en: r[4], zh: zh,
       s: (r[0] + ' ' + r[1] + ' ' + tcn(r[2]) + ' ' + r[4] + ' ' +
-          (zh ? zh.z + ' ' + zh.c + ' ' + zh.f : '')).toLowerCase()
+          (zh ? zh.z + ' ' + zh.c + ' ' + zh.f : autoZh(r[4]))).toLowerCase()
     };
   });
 
   /* 模块前缀 -> 中文分类（尽量覆盖常见子系统） */
+  function autoZh(en) {
+    if (typeof ZH_RULES === 'undefined') return '';
+    for (var i = 0; i < ZH_RULES.length; i++) {
+      if (ZH_RULES[i][0].test(en)) return en.replace(ZH_RULES[i][0], ZH_RULES[i][1]);
+    }
+    return '';
+  }
+
   var CAT = [
     [/^VRFX/, 'Verilog/VHDL 编译'], [/^VHDL/, 'VHDL 编译'], [/^VERI/, 'Verilog 编译'],
     [/^CUT/, '器件与引脚'], [/^FSAC/, '时序约束'], [/^FYGR/, '布局布线'],
@@ -162,6 +171,9 @@
       html += '<div class="zh"><b>中文释义</b><p>' + esc(r.zh.z) + '</p>' +
               '<p><b>常见原因</b>：' + esc(r.zh.c) + '</p>' +
               '<p><b>处理建议</b>：' + esc(r.zh.f) + '</p></div>';
+    } else if (autoZh(r.en)) {
+      html += '<div class="zh"><b>中文（自动翻译）</b><p>' + esc(autoZh(r.en)) + '</p>' +
+              '<p class="auto">句型对照，未经人工校对</p></div>';
     } else {
       var t = tip(r);
       html += '<div class="hint"><b>' + esc(cat(r)) + '</b>' +
