@@ -65,7 +65,7 @@
   <div class="sub netnote">本页与数据都托管在 GitHub Pages：若打开后一直显示「共 0 条」或空白，多半是当前网络访问不到 GitHub，换个网络或开代理再刷新即可。</div>
   <div class="bar">
     <input id="q" type="search" placeholder="例如：12006 / ENTITY_IS_MISSING / undefined entity / Error (12006): Node instance ..." autofocus>
-    <button class="copy" id="copyall" style="float:none;padding:6px 14px;font-size:.85rem">复制全部结果</button>
+    <button class="copy" id="copyall" style="float:none;padding:6px 14px;font-size:.85rem">复制全部原文</button>
     <div class="chips" id="chips">
       <span class="chip on" data-t="ALL">全部</span>
       <span class="chip" data-t="E">错误</span>
@@ -184,7 +184,7 @@
       '<span class="code">' + esc(r.id) + '</span>' +
       '<span class="tag ' + cls + '">' + esc(tcn(r.t)) + '</span>' +
       '<span class="handle">' + esc(r.h) + '</span>' +
-      '<button class="copy" data-id="' + esc(r.id) + '">复制</button></div>' +
+      '<button class="copy" data-id="' + esc(r.id) + '">复制原文</button></div>' +
       '<div class="en">' + esc(r.en) + '</div>';
     if (r.zh) {
       html += '<div class="zh"><b>中文释义</b><p>' + esc(r.zh.z) + '</p>' +
@@ -251,16 +251,9 @@
   }
 
   /* ---- 复制到剪贴板 ---- */
+  /* 只复制英文原文：便于直接拿去搜索引擎搜，不含译文 */
   function plain(r) {
-    var lines = ['Error (' + r.id + '): ' + r.en, tcn(r.t) + ' | ' + r.h];
-    if (r.zh) {
-      lines.push('中文：' + r.zh.z, '原因：' + r.zh.c, '建议：' + r.zh.f);
-    } else if (autoZh(r.en)) {
-      lines.push('中文（自动翻译）：' + autoZh(r.en));
-    } else {
-      lines.push('（暂无中文说明，所属模块：' + cat(r) + '）');
-    }
-    return lines.join('\n');
+    return r.en;
   }
 
   function copyText(text, btn) {
