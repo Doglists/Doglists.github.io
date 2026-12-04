@@ -286,131 +286,86 @@
       </tags>
   </entry>
   <entry>
-    <title>无意义</title>
-    <url>/2026/02/27/ReadMe/</url>
-    <content><![CDATA[<p>这是Doglists,一名网安专业的CTF业余新手爱好者(菜的一批)，我在同学<a href="https://frozenyears.github.io/">FrozenYears</a>的帮助下搭建了这个博客,会 （<strong><del>懒</del></strong>） 不定期地更新一些CTF解题过程。请多多指教！</p>
-]]></content>
-  </entry>
-  <entry>
-    <title>TrueCrypt 开源磁盘加密完全指南</title>
-    <url>/2026/03/09/TrueCrypt/</url>
-    <content><![CDATA[<p align="right">信息安全，始于加密；隐私保护，终于意识。——西方安全格言</p>
+    <title>图片隐写工具stegsolve 深入解析</title>
+    <url>/2026/02/28/Stegsolve/</url>
+    <content><![CDATA[<h1 id="深入理解-Stegsolve：图像隐写分析利器"><a href="#深入理解-Stegsolve：图像隐写分析利器" class="headerlink" title="深入理解 Stegsolve：图像隐写分析利器"></a>深入理解 Stegsolve：图像隐写分析利器</h1><p>建议读者在本地搭建实验环境，下载一些带有隐藏数据的样本图片进行练习，逐步熟悉 Stegsolve 的各项功能。</p>
+<p align="right">一个人，只有在实践中运用能力，才能知道自己的能力。——小塞涅卡</p>
+## 什么是 Stegsolve
 
-<h2 id="什么是-TrueCrypt"><a href="#什么是-TrueCrypt" class="headerlink" title="什么是 TrueCrypt"></a>什么是 TrueCrypt</h2><p>在数字时代，数据安全已成为个人和企业不可忽视的重要议题。TrueCrypt 是一款免费开源的即时磁盘加密软件，能够在数据写入硬盘的瞬间自动对其进行加密，在读取时自动解密，整个过程对用户完全透明。</p>
-<p>TrueCrypt 由法国开发者 Jean-Luc Picard 于 2004 年首次发布，后续由 IDRIX 团队维护。作为开源软件，TrueCrypt 的源代码可供审计，用户可以确信软件中不存在后门或恶意代码。它支持 Windows、macOS 和 Linux 三大主流操作系统，为跨平台数据保护提供了统一解决方案。</p>
-<p>TrueCrypt 的核心特性在于提供了可否认性（plausible deniability）。这意味着即使他人强迫你透露密码，你也可以 plausibly（合理地）否认某些加密数据的存在。这不是隐匿术，而是一种在法律和物理胁迫下保护数据隐私的合法手段。</p>
-<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>TrueCrypt 支持以下操作系统：</p>
-<table>
-<thead>
-<tr>
-<th>操作系统</th>
-<th>支持版本</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Windows</td>
-<td>XP &#x2F; Vista &#x2F; 7 &#x2F; 8 &#x2F; 10</td>
-</tr>
-<tr>
-<td>macOS</td>
-<td>10.5 Leopard 及以上</td>
-</tr>
-<tr>
-<td>Linux</td>
-<td>内核 2.6 及以上</td>
-</tr>
-</tbody></table>
-<p>运行 TrueCrypt 不需要特殊权限，但创建加密卷和系统加密需要管理员权限。建议系统至少具备 512MB 内存，加密操作会占用一定的系统资源。</p>
-<h3 id="获取与安装"><a href="#获取与安装" class="headerlink" title="获取与安装"></a>获取与安装</h3><p>访问 <a href="https://www.truecrypt.org/">TrueCrypt 官方网站</a>下载对应操作系统的安装包。<br><font size=2>注意：<strong>2014 年 TrueCrypt 停止了官方开发，建议从可信渠道下载最终版本 7.1a。</strong></font></p>
-<p>下载完成后运行安装程序。Windows 版本提供典型安装和自定义安装两种模式。典型安装会安装所有组件，推荐大多数用户使用。macOS 和 Linux 版本通过解压缩即可使用，无需复杂安装过程。</p>
-<h3 id="便携模式"><a href="#便携模式" class="headerlink" title="便携模式"></a>便携模式</h3><p>TrueCrypt 支持便携模式（Portable Mode），这意味着你可以在 U 盘中携带加密工具，无需在目标系统上安装。在 U 盘中创建 TrueCrypt 文件夹，放入程序文件，即可在任何支持的系统上运行便携版本。</p>
-<p>便携模式特别适合需要在不同设备上使用加密功能、或是不希望在系统中留下使用痕迹的用户。</p>
-<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><h3 id="加密类型"><a href="#加密类型" class="headerlink" title="加密类型"></a>加密类型</h3><p>TrueCrypt 提供三种主要的加密类型：</p>
-<p>· <strong>文件容器加密</strong>：在文件中创建一个虚拟加密磁盘，文件大小固定，加密后看起来像一个普通文件。这种方式灵活性最高，可以存储在任何位置。</p>
-<p>· <strong>分区加密</strong>：直接加密整个分区，包括 USB 闪存驱动器和硬盘分区。加密后该分区的所有内容都会被自动加密。</p>
-<p>· <strong>系统加密</strong>：加密 Windows 或 Linux 系统所在的整个分区。开机时需要输入密码才能启动系统（pre-boot authentication），提供最高级别的数据保护。</p>
-<h3 id="加密算法"><a href="#加密算法" class="headerlink" title="加密算法"></a>加密算法</h3><p>TrueCrypt 支持多种工业标准加密算法：</p>
-<table>
-<thead>
-<tr>
-<th>算法</th>
-<th>密钥长度</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>AES</td>
-<td>256 位</td>
-<td>美国政府标准，最广泛使用的算法</td>
-</tr>
-<tr>
-<td>Serpent</td>
-<td>256 位</td>
-<td>第二届 AES 候选算法，极高安全</td>
-</tr>
-<tr>
-<td>Twofish</td>
-<td>256 位</td>
-<td>AES 的有力竞争者</td>
-</tr>
-<tr>
-<td>AES-Twofish</td>
-<td>256 位</td>
-<td>级联加密，更高安全性</td>
-</tr>
-<tr>
-<td>AES-Twofish-Serpent</td>
-<td>256 位</td>
-<td>三重级联，最高级别安全</td>
-</tr>
-</tbody></table>
-<p>用户可以根据安全性需求和性能要求选择合适的算法。级联算法虽然更安全，但会带来额外的性能开销。</p>
-<h3 id="哈希算法"><a href="#哈希算法" class="headerlink" title="哈希算法"></a>哈希算法</h3><p>TrueCrypt 使用哈希算法进行密钥派生，支持 RIPEMD-160、SHA-512 和 Whirlpool 三种算法。密钥派生函数（PBKDF2）会使用这些哈希算法对你的密码进行数万次迭代计算，生成最终的加密密钥。</p>
-<h3 id="隐藏卷"><a href="#隐藏卷" class="headerlink" title="隐藏卷"></a>隐藏卷</h3><p>隐藏卷（Hidden Volume）是 TrueCrypt 最强大的特性之一。它允许你在一个加密卷内部创建另一个完全隐藏的加密卷。</p>
-<p>外层卷使用一个密码打开，显示的是外层卷的内容。当你使用另一个密码时，系统会识别出隐藏卷的存在，显示隐藏卷的内容。从外部观察，两个密码都能”成功”打开加密卷，无法判断是否存在隐藏卷。</p>
-<p>隐藏卷的创建位置在外层卷的空闲空间中。这意味着即使有人胁迫你交出密码，他们也只能看到外层数据，隐藏卷中的敏感信息得以保全。</p>
-<h3 id="隐藏操作系统"><a href="#隐藏操作系统" class="headerlink" title="隐藏操作系统"></a>隐藏操作系统</h3><p>隐藏操作系统（Hidden Operating System）更进一步，允许你在加密分区中隐藏一个完整的操作系统。</p>
-<p>开机时，你可以选择启动真实的操作系统（外层）或隐藏的操作系统。两者都可以正常使用，互不干扰。即使专业人士对你的硬盘进行分析，也难以发现隐藏操作系统的存在。</p>
-<p>要实现隐藏操作系统，需要在一个加密分区中创建两个操作系统。日常使用外层操作系统，隐藏操作系统只在必要时使用。</p>
-<h3 id="硬件加速"><a href="#硬件加速" class="headerlink" title="硬件加速"></a>硬件加速</h3><p>TrueCrypt 支持基于处理器的硬件加速功能。现代 CPU 通常内置 AES-NI 指令集，TrueCrypt 可以利用这些指令大幅提升加密解密速度。</p>
-<p>在设置菜单中可以启用或禁用硬件加速。启用后，加密读写速度可以接近硬盘的理论带宽，加密操作几乎不会带来明显的性能损失。</p>
-<h3 id="密钥文件"><a href="#密钥文件" class="headerlink" title="密钥文件"></a>密钥文件</h3><p>除了密码认证，TrueCrypt 还支持密钥文件（Keyfiles）增强安全性。密钥文件可以是任何文件：图片、文档、音乐，甚至是随机生成的文件。</p>
-<p>使用密钥文件后，解密加密卷需要同时提供正确密码和正确的密钥文件。这大大增加了暴力破解的难度，即使密码被破解，没有密钥文件也无法访问数据。</p>
-<p>可以设置多个密钥文件，系统会按顺序尝试每个密钥文件。你可以将密钥文件存储在不同的位置，甚至存储在 U 盘或智能卡中。</p>
-<h3 id="可信平台模块（TPM）"><a href="#可信平台模块（TPM）" class="headerlink" title="可信平台模块（TPM）"></a>可信平台模块（TPM）</h3><p>在支持的系统中，TrueCrypt 可以与 TPM（可信平台模块）芯片集成。系统启动时，TPM 会验证引导加载程序的完整性，确保系统未被篡改后才释放加密密钥。</p>
-<p>这种机制可以防止冷启动攻击（cold boot attack）等物理攻击方式。即使攻击者获取了你的计算机，在 TPM 验证通过之前也无法访问加密数据。</p>
-<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="保护敏感文件"><a href="#保护敏感文件" class="headerlink" title="保护敏感文件"></a>保护敏感文件</h3><p>个人用户最常见的用途是保护敏感文件。你可以创建一个加密文件容器，将重要文档、财务数据、隐私照片等放入其中。加密后，这些文件以乱码形式存储，任何没有密码的人都无法读取。</p>
-<p>加密卷可以存储在任何位置：硬盘、U 盘、云存储服务。即使云存储服务器被攻破或是 U 盘丢失，数据也不会泄露。</p>
-<h3 id="移动设备加密"><a href="#移动设备加密" class="headerlink" title="移动设备加密"></a>移动设备加密</h3><p>对于经常携带笔记本电脑或 U 盘的用户，加密移动设备是保护数据的基本措施。如果设备丢失或被盗，加密可以确保数据不会落入他人之手。</p>
-<p>TrueCrypt 支持全磁盘加密，加密后整个设备的所有数据都会被保护。系统加密可以确保即使硬盘被取出安装到其他设备上，也无法读取任何数据。</p>
-<h3 id="企业数据保护"><a href="#企业数据保护" class="headerlink" title="企业数据保护"></a>企业数据保护</h3><p>企业在数据安全方面面临更严格的合规要求。TrueCrypt 可以用于保护企业敏感数据，确保客户信息、财务数据、知识产权等不会被未授权访问。</p>
-<p>通过密钥文件和企业管理工具，可以实现集中化的密钥管理，平衡安全性和便利性。</p>
-<h3 id="可否认数据保护"><a href="#可否认数据保护" class="headerlink" title="可否认数据保护"></a>可否认数据保护</h3><p>在某些情况下，可否认性是刚性需求。TrueCrypt 的隐藏卷功能可以确保即使在法律胁迫下也能保护特定数据的隐私。</p>
-<p>记者、研究人员、活动家等群体可以使用隐藏操作系统保护敏感信息，即使设备被扣押检查，隐藏数据的存在也不会被发现。</p>
-<h2 id="常用操作参考"><a href="#常用操作参考" class="headerlink" title="常用操作参考"></a>常用操作参考</h2><h3 id="创建加密卷"><a href="#创建加密卷" class="headerlink" title="创建加密卷"></a>创建加密卷</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 步骤</span></span><br><span class="line">1. 点击<span class="string">&quot;创建加密卷&quot;</span></span><br><span class="line">2. 选择<span class="string">&quot;创建文件容器&quot;</span>（或分区加密）</span><br><span class="line">3. 选择<span class="string">&quot;标准加密卷&quot;</span></span><br><span class="line">4. 指定加密卷文件位置和大小</span><br><span class="line">5. 选择加密算法（推荐 AES）</span><br><span class="line">6. 设置密码（建议 20 位以上）</span><br><span class="line">7. 选择文件系统类型</span><br><span class="line">8. 随机移动鼠标生成密钥</span><br><span class="line">9. 点击<span class="string">&quot;格式化&quot;</span>完成创建</span><br></pre></td></tr></table></figure>
+<p>Stegsolve 是一款专为图像隐写术（Steganography）设计的分析工具，在 CTF竞赛和网络安全测试领域应用广泛。它由 Java 语言开发，是一个便携的 JAR 文件，能够运行在 Windows、Linux、macOS 等任何安装了 Java 运行时环境的系统上。</p>
+<p>隐写术是一种将秘密信息隐藏在载体介质中的技术，而图像隐写正是最常见的手段之一。攻击者可以将文本、文件甚至另一张图片嵌入到一张普通的图片中，而肉眼几乎无法察觉任何异常。Stegsolve 的核心功能就是帮助安全研究人员和 CTF 选手检测和分析这些隐藏在图像中的秘密信息。</p>
+<p>在 CTF 竞赛中，隐写类题目占据了相当大的比重。参赛者需要利用 Stegsolve 这样的工具对给定的图片进行分析，提取出被隐藏的 flag 或其他关键信息。对于安全测试人员来说，Stegsolve 同样是不可或缺的工具，可以用于检测敏感信息是否被非法嵌入到图像中。</p>
+<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>Stegsolve 是一个依赖 Java 运行的工具，因此在使用前需要确保系统中已安装 Java 运行时环境。你可以通过在终端或命令提示符中执行以下命令来检查 Java 是否已安装：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -version</span><br></pre></td></tr></table></figure>
 
-<h3 id="挂载加密卷"><a href="#挂载加密卷" class="headerlink" title="挂载加密卷"></a>挂载加密卷</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 步骤</span></span><br><span class="line">1. 在主界面选择未使用的驱动器盘符</span><br><span class="line">2. 点击<span class="string">&quot;加载文件&quot;</span>或<span class="string">&quot;加载分区&quot;</span></span><br><span class="line">3. 输入密码（如使用密钥文件也需选择）</span><br><span class="line">4. 加密卷将被挂载为新驱动器</span><br><span class="line">5. 使用完毕后点击<span class="string">&quot;卸载&quot;</span></span><br></pre></td></tr></table></figure>
-
-<h3 id="修改密码"><a href="#修改密码" class="headerlink" title="修改密码"></a>修改密码</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 步骤</span></span><br><span class="line">1. 选中需要修改的加密卷</span><br><span class="line">2. 选择<span class="string">&quot;卷&quot;</span> -&gt; <span class="string">&quot;更改密码&quot;</span></span><br><span class="line">3. 输入当前密码</span><br><span class="line">4. 输入新密码（可同时更改外层和隐藏卷密码）</span><br><span class="line">5. 确认修改</span><br></pre></td></tr></table></figure>
-
-<h3 id="创建隐藏卷"><a href="#创建隐藏卷" class="headerlink" title="创建隐藏卷"></a>创建隐藏卷</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 步骤</span></span><br><span class="line">1. 在已存在的加密卷中</span><br><span class="line">2. 选择<span class="string">&quot;卷&quot;</span> -&gt; <span class="string">&quot;创建隐藏卷&quot;</span></span><br><span class="line">3. 按向导设置隐藏卷大小</span><br><span class="line">4. 设置隐藏卷密码（与外层密码不同）</span><br><span class="line">5. 选择文件系统并格式化</span><br></pre></td></tr></table></figure>
-
-<h2 id="安全考虑"><a href="#安全考虑" class="headerlink" title="安全考虑"></a>安全考虑</h2><h3 id="密码强度"><a href="#密码强度" class="headerlink" title="密码强度"></a>密码强度</h3><p>TrueCrypt 的安全性建立在密码强度之上。建议使用至少 20 位的随机密码，包含大小写字母、数字和特殊字符。短密码容易被暴力破解，即使使用强大的加密算法也无法弥补弱密码的问题。</p>
-<h3 id="数据泄露风险"><a href="#数据泄露风险" class="headerlink" title="数据泄露风险"></a>数据泄露风险</h3><p>即使使用 TrueCrypt 加密，某些操作仍可能导致数据泄露：</p>
-<p>操作系统会在页面文件（pagefile）和休眠文件（hiberfil）中保存明文数据。TrueCrypt 提供选项在关机时清除这些文件。</p>
-<p>内存转储（memory dump）可能包含加密数据的明文。关闭计算机前的内存内容可能被提取。</p>
-<p>加密卷文件名本身可能泄露信息。避免使用明显表明敏感内容的文件名。</p>
-<h3 id="物理安全"><a href="#物理安全" class="headerlink" title="物理安全"></a>物理安全</h3><p>TrueCrypt 无法防止物理攻击。如果攻击者可以在你的计算机上安装键盘记录器或恶意软件，任何密码都无济于事。保持计算机的物理安全和使用可信的安全软件同样重要。</p>
-<h2 id="替代方案"><a href="#替代方案" class="headerlink" title="替代方案"></a>替代方案</h2><p>TrueCrypt 项目已于 2014 年停止开发，但其代码库被 VeraCrypt 项目继承。VeraCrypt 在 TrueCrypt 基础上进行了众多安全改进，修复了已知的漏洞，并持续更新支持新系统。</p>
-<p>其他流行的磁盘加密工具包括：</p>
+<p>如果命令返回版本号信息，说明 Java 已就绪。若未安装，可以从 <a href="https://www.oracle.com/cn/">Oracle 官网</a>或使用 <a href="https://openjdk.org/">OpenJDK</a> 等开源实现进行安装。</p>
+<h3 id="获取-Stegsolve"><a href="#获取-Stegsolve" class="headerlink" title="获取 Stegsolve"></a>获取 Stegsolve</h3><blockquote>
+<p><strong>官方地址已失效（2026-12 确认）</strong><br>原作者已关闭站点，页面原文是：<br><em>“Sadly I have now taken the site offline. There are more hacking attempts, LLM queries and bots than actual users. The code is 25 years old. Sorry.”</em><br>原来的 <code>http://www.caesum.com/handbook/Stegsolve.jar</code> 已经无法下载，不要再从那里取文件。</p>
+</blockquote>
+<p>目前可用的是下面这个镜像：</p>
 <ul>
-<li><strong>VeraCrypt</strong>：TrueCrypt 的直接继承者，兼容 TrueCrypt 加密卷</li>
-<li><strong>BitLocker</strong>：Windows 内置的全磁盘加密解决方案</li>
-<li><strong>FileVault</strong>：macOS 内置的磁盘加密功能</li>
-<li><strong>LUKS</strong>：Linux 平台的标准磁盘加密框架</li>
+<li>GitHub：<a href="https://github.com/Doglists/CTF_Tools/tree/main/Stegsolve">Stegsolve</a></li>
 </ul>
-<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>TrueCrypt 作为开源磁盘加密软件的先驱，其设计理念和技术实现影响深远。它首创的隐藏卷和隐藏操作系统概念，为数据隐私保护提供了独特的解决方案。虽然项目已停止开发，但其思想在 VeraCrypt 等继承者中得到了延续。</p>
-<p>学习 TrueCrypt 的关键在于理解加密的基本原理和正确使用方式。正确的加密实践可以有效保护数据，但任何技术都不是万能的——保持警惕、养成良好的安全习惯，才能真正保障我们的数字资产安全。</p>
+<p>下载完成后，将文件保存到任意目录即可。建议在同级目录下创建一个专门的文件夹，用于存放 Stegsolve 以及后续分析过程中可能产生的临时文件。</p>
+<h3 id="启动工具"><a href="#启动工具" class="headerlink" title="启动工具"></a>启动工具</h3><p>运行 Stegsolve 非常简单。在命令行中切换到文件所在目录，然后执行以下命令：</p>
+<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -jar Stegsolve.jar</span><br></pre></td></tr></table></figure>
+
+<p>启动成功后，你将看到一个图形化界面，主要包含菜单栏和图像显示区域。界面上方是菜单栏，包括 File、Analyse、Options 三个主要菜单，其中 Analyse 菜单包含了 Stegsolve 的核心分析功能。</p>
+<p>也能直接双击stegsolve.jar打开</p>
+<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><p>Stegsolve 的分析功能主要集中在 Analyse 菜单中，下面详细介绍各个功能的用途和原理。</p>
+<h3 id="File-Format（文件格式分析）"><a href="#File-Format（文件格式分析）" class="headerlink" title="File Format（文件格式分析）"></a>File Format（文件格式分析）</h3><p>File Format 功能用于查看图像文件的元数据和格式信息。当你打开一张图片后，点击 Analyse → File Format，工具会解析并显示图片的文件头信息、尺寸、颜色深度、压缩方式等详细参数。</p>
+<p>在 CTF 题目中，有时 flag 或其他秘密信息会被巧妙地嵌入到图片的文件头或元数据区域。通过 File Format 功能，你可以直观地查看这些隐藏信息，避免遗漏任何解题线索。</p>
+<h3 id="Data-Extract（数据提取）"><a href="#Data-Extract（数据提取）" class="headerlink" title="Data Extract（数据提取）"></a>Data Extract（数据提取）</h3><p>Data Extract 是 Stegsolve 最强大且使用频率最高的功能，专门用于从图像中提取被隐藏的数据。这个功能支持多种提取模式，能够应对不同类型的隐写技术。</p>
+<p>点击 Analyse → Data Extract，会弹出一个详细的配置窗口，包含以下关键选项：</p>
+<h4 id="通道选择（RGBA-Channels）"><a href="#通道选择（RGBA-Channels）" class="headerlink" title="通道选择（RGBA Channels）"></a>通道选择（RGBA Channels）</h4><p>数字图像通常由红（Red）、绿（Green）、蓝（Blue）三个颜色通道组成，必要时还包括透明度（Alpha）通道。不同通道的组合决定了图像的最终颜色。在隐写术中，秘密信息可能被隐藏在任意一个或多个通道中。</p>
+<p>Data Extract 允许你单独或组合选择要分析的通道。例如，你可以只提取红色通道的数据，或者同时提取 RGB 三个通道的组合数据。</p>
+<h4 id="位平面（Bit-Planes）"><a href="#位平面（Bit-Planes）" class="headerlink" title="位平面（Bit Planes）"></a>位平面（Bit Planes）</h4><p>计算机中的每一个像素颜色值都是由若干个比特（bits）表示的。以 8 位灰度图像为例，每个像素的值范围是 0-255，用二进制表示需要 8 个比特。这 8 个比特就构成了 8 个位平面，其中第 0 位是最低有效位（LSB，Least Significant Bit），第 7 位是最高有效位（MSB，Most Significant Bit）。</p>
+<p>Stegsolve 允许你选择提取哪个位平面的数据。在 CTF 题目中，最常见的是 LSB 隐写，即秘密信息被隐藏在最低有效位中。由于 LSB 对图像视觉效果的影响微乎其微，肉眼完全无法分辨原图和含密图的差异。</p>
+<h4 id="位顺序（Bit-Order）"><a href="#位顺序（Bit-Order）" class="headerlink" title="位顺序（Bit Order）"></a>位顺序（Bit Order）</h4><p>位顺序决定了数据在各个比特位中的存储方式。MSB模式从最高位开始读取数据，而 LSB（Least Significant Bit First）模式则从最低位开始。不同的隐写工具可能采用不同的位顺序，需要根据实际情况尝试。</p>
+<h4 id="位平面顺序（Bit-Plane-Order）"><a href="#位平面顺序（Bit-Plane-Order）" class="headerlink" title="位平面顺序（Bit Plane Order）"></a>位平面顺序（Bit Plane Order）</h4><p>对于彩色图像，位平面的排列顺序也很重要。常见的顺序包括 RGB（红-绿-蓝）、BGR（蓝-绿-红）等。如果顺序设置错误，提取出来的数据将是乱码。</p>
+<h4 id="额外字节（Extra-By）"><a href="#额外字节（Extra-By）" class="headerlink" title="额外字节（Extra By）"></a>额外字节（Extra By）</h4><p>这个选项用于处理某些特殊的隐写方式，有时数据不是从每个字节的第 0 位开始存储的，而是可能跳过若干位。Extra By 参数可以帮助你调整提取的起始位置。</p>
+<p>完成所有参数设置后，点击 Preview 可以预览提取结果，点击 Save 将数据保存到文件中。如果隐藏的是文本信息，通常可以直接在预览窗口中看到内容；如果是二进制文件，则需要保存后进一步分析。</p>
+<h3 id="Steregram-Solve（立体图案分析）"><a href="#Steregram-Solve（立体图案分析）" class="headerlink" title="Steregram Solve（立体图案分析）"></a>Steregram Solve（立体图案分析）</h3><p>Steregram Solve 功能主要用于处理一种特殊的隐写技术，即通过水平偏移来隐藏信息。这种技术的原理是将同一张图片或不同的图片以特定的水平偏移量叠加，通过视觉叠加效应呈现出隐藏的内容。</p>
+<p>在 Stegsolve 中，你可以设置不同的水平偏移值，然后实时预览叠加效果。配合 “Go to steregram solve” 按钮，还可以逐步调整偏移量直到找到隐藏内容。这个功能在处理某些特殊的 CTF 隐写题目时非常有用。</p>
+<h3 id="Frame-Browser（帧浏览器）"><a href="#Frame-Browser（帧浏览器）" class="headerlink" title="Frame Browser（帧浏览器）"></a>Frame Browser（帧浏览器）</h3><p>Frame Browser 功能专门用于分析动态图像，特别是 GIF 格式的动画图片。GIF 动画实际上是由多帧静态图像连续播放而成的，每一帧都可能包含隐藏信息。</p>
+<p>点击 Analyse → Frame Browser，Stegsolve 会将 GIF 动画分解为独立的帧并显示在界面中。你可以逐帧查看，逐一分析，不放过任何可能隐藏信息的细节。在 CTF 竞赛中，flag 或重要线索有时会被分散隐藏在动画的不同帧中。</p>
+<h3 id="Image-Combiner（图像合成）"><a href="#Image-Combiner（图像合成）" class="headerlink" title="Image Combiner（图像合成）"></a>Image Combiner（图像合成）</h3><p>Image Combiner 功能允许你对多张图片进行组合运算，从而发现隐藏信息。Stegsolve 支持多种图像组合模式：</p>
+<ul>
+<li><strong>XOR（异或）</strong>：将两张图片对应像素进行异或运算</li>
+<li><strong>ADD（加法）</strong>：将两张图片对应像素的值相加</li>
+<li><strong>SUB（减法）</strong>：将两张图片对应像素的值相减</li>
+<li><strong>AND（与）</strong>：将两张图片对应像素进行与运算</li>
+<li><strong>OR（或）</strong>：将两张图片对应像素进行或运算</li>
+</ul>
+<p>在 CTF 题目中，有时主办方会提供两张看似相同的图片，通过 Image Combiner 对它们进行运算处理，往往能揭示出隐藏的第三张图片或秘密信息。</p>
+<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="LSB-隐写数据提取"><a href="#LSB-隐写数据提取" class="headerlink" title="LSB 隐写数据提取"></a>LSB 隐写数据提取</h3><p>LSB（最低有效位）隐写是最基础也是最常见的图像隐写方式。其原理是将秘密信息的每个比特替换为图像像素值的最低位。由于改变最低一位对颜色值的影响微乎其微（对于 0-255 的颜色值，只改变 1），人眼完全无法察觉图片的变化。</p>
+<p>使用 Stegsolve 提取 LSB 隐藏数据的标准操作流程如下：</p>
+<ol>
+<li>点击 File → Open 加载目标图片</li>
+<li>点击 Analyse → Data Extract 打开数据提取窗口</li>
+<li>在通道选择区域选择 RGB</li>
+<li>位平面选择 0（即 LSB）</li>
+<li>位顺序选择 LSB First</li>
+<li>点击 Preview 查看提取结果</li>
+</ol>
+<p>如果 Preview 窗口中显示乱码或无明显内容，可以尝试切换位顺序（如改为 MSB First）或调整位平面（如尝试位平面 1 或 2）。有些隐写工具可能将数据隐藏在次低位而非最低位。</p>
+<h3 id="图像元数据分析"><a href="#图像元数据分析" class="headerlink" title="图像元数据分析"></a>图像元数据分析</h3><p>除了像素数据，图像文件中还存储着丰富的元数据信息，包括拍摄设备、拍摄时间、GPS 坐标、图像处理软件等。这些信息以 EXIF、IPTC 或 XMP 格式存储在文件头部区域。</p>
+<p>通过 File Format 功能，你可以查看图像的完整元数据。在某些 CTF 题目中，flag 会被直接嵌入到这些元数据字段中，例如图片说明（Image Description）或注释（Comment）字段。传统的隐写分析工具可能只关注像素数据而忽略元数据，因此这个功能值得重视。</p>
+<h3 id="GIF-动画帧分析"><a href="#GIF-动画帧分析" class="headerlink" title="GIF 动画帧分析"></a>GIF 动画帧分析</h3><p>GIF 动画由多个帧组成，每一帧都是一幅完整的静态图像。在 CTF 竞赛中，题目设计者可能会将完整的信息分散到多个帧中。例如，第一帧显示 “flag{“，第二帧显示 “some”，第三帧显示 “text}”，只有将所有帧组合起来才能得到完整的 flag。</p>
+<p>Frame Browser 功能让你能够系统地检查每一帧的内容。除此之外，GIF 动画中可能存在”隐藏帧”，即某些帧存在时间极短或在视觉上几乎透明，需要仔细分析才能发现。</p>
+<h3 id="多图组合分析"><a href="#多图组合分析" class="headerlink" title="多图组合分析"></a>多图组合分析</h3><p>有时 CTF 题目会提供两张看起来完全不同的图片，要求选手通过特定的组合方式揭示隐藏信息。这种题目通常会暗示使用的组合方式，例如”XOR”、”叠加”等关键词。</p>
+<p>操作步骤如下：</p>
+<ol>
+<li>点击 File → Open 加载第一张图片</li>
+<li>点击 Analyse → Image Combiner</li>
+<li>在弹出的窗口中点击第二张图片的浏览按钮，加载第二张图片</li>
+<li>选择组合模式（如 XOR、ADD 等）</li>
+<li>点击运算按钮查看结果</li>
+</ol>
+<p>如果第一次尝试未能得到有意义的结果，可以尝试不同的组合模式，直到找到隐藏内容。</p>
+<h2 id="例题"><a href="#例题" class="headerlink" title="例题"></a>例题</h2><p> [IceCTF 2016] [Stega 100 – Pretty Pixels] Write Up<br>题目名称：Pretty Pixels<br>题目描述：Don’t get me wrong, I love pretty colors as much as the next guy…but what does it mean? <a href="https://github.com/Doglists/CTF_Tools/raw/main/Stegsolve/pretty.png">pretty_pixels.png</a><br>Flag:IceCTF{puT_Th4t_1n_yoUr_cOlOrin9_Book_4nD_5moKe_1T}</p>
+<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>Stegsolve 作为一款经典的图像隐写分析工具，凭借其直观的图形界面和丰富的分析功能，成为了 CTF 选手和安全研究人员的必备工具。它涵盖了从基础的 LSB 提取到复杂的图像组合运算等各类分析场景，能够应对大多数图像隐写类题目。</p>
+<p>学习使用 Stegsolve 的关键在于理解其各项参数的实际含义，特别是通道、位平面、位顺序等概念。只有掌握了这些基础知识，才能在面对不同类型的隐写题目时灵活配置参数，成功提取出隐藏的秘密信息。</p>
 ]]></content>
       <tags>
         <tag>网络安全</tag>
@@ -634,90 +589,135 @@
       </tags>
   </entry>
   <entry>
-    <title>图片隐写工具stegsolve 深入解析</title>
-    <url>/2026/02/28/Stegsolve/</url>
-    <content><![CDATA[<h1 id="深入理解-Stegsolve：图像隐写分析利器"><a href="#深入理解-Stegsolve：图像隐写分析利器" class="headerlink" title="深入理解 Stegsolve：图像隐写分析利器"></a>深入理解 Stegsolve：图像隐写分析利器</h1><p>建议读者在本地搭建实验环境，下载一些带有隐藏数据的样本图片进行练习，逐步熟悉 Stegsolve 的各项功能。</p>
-<p align="right">一个人，只有在实践中运用能力，才能知道自己的能力。——小塞涅卡</p>
-## 什么是 Stegsolve
+    <title>TrueCrypt 开源磁盘加密完全指南</title>
+    <url>/2026/03/09/TrueCrypt/</url>
+    <content><![CDATA[<p align="right">信息安全，始于加密；隐私保护，终于意识。——西方安全格言</p>
 
-<p>Stegsolve 是一款专为图像隐写术（Steganography）设计的分析工具，在 CTF竞赛和网络安全测试领域应用广泛。它由 Java 语言开发，是一个便携的 JAR 文件，能够运行在 Windows、Linux、macOS 等任何安装了 Java 运行时环境的系统上。</p>
-<p>隐写术是一种将秘密信息隐藏在载体介质中的技术，而图像隐写正是最常见的手段之一。攻击者可以将文本、文件甚至另一张图片嵌入到一张普通的图片中，而肉眼几乎无法察觉任何异常。Stegsolve 的核心功能就是帮助安全研究人员和 CTF 选手检测和分析这些隐藏在图像中的秘密信息。</p>
-<p>在 CTF 竞赛中，隐写类题目占据了相当大的比重。参赛者需要利用 Stegsolve 这样的工具对给定的图片进行分析，提取出被隐藏的 flag 或其他关键信息。对于安全测试人员来说，Stegsolve 同样是不可或缺的工具，可以用于检测敏感信息是否被非法嵌入到图像中。</p>
-<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>Stegsolve 是一个依赖 Java 运行的工具，因此在使用前需要确保系统中已安装 Java 运行时环境。你可以通过在终端或命令提示符中执行以下命令来检查 Java 是否已安装：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -version</span><br></pre></td></tr></table></figure>
+<h2 id="什么是-TrueCrypt"><a href="#什么是-TrueCrypt" class="headerlink" title="什么是 TrueCrypt"></a>什么是 TrueCrypt</h2><p>在数字时代，数据安全已成为个人和企业不可忽视的重要议题。TrueCrypt 是一款免费开源的即时磁盘加密软件，能够在数据写入硬盘的瞬间自动对其进行加密，在读取时自动解密，整个过程对用户完全透明。</p>
+<p>TrueCrypt 由法国开发者 Jean-Luc Picard 于 2004 年首次发布，后续由 IDRIX 团队维护。作为开源软件，TrueCrypt 的源代码可供审计，用户可以确信软件中不存在后门或恶意代码。它支持 Windows、macOS 和 Linux 三大主流操作系统，为跨平台数据保护提供了统一解决方案。</p>
+<p>TrueCrypt 的核心特性在于提供了可否认性（plausible deniability）。这意味着即使他人强迫你透露密码，你也可以 plausibly（合理地）否认某些加密数据的存在。这不是隐匿术，而是一种在法律和物理胁迫下保护数据隐私的合法手段。</p>
+<h2 id="安装与运行"><a href="#安装与运行" class="headerlink" title="安装与运行"></a>安装与运行</h2><h3 id="环境准备"><a href="#环境准备" class="headerlink" title="环境准备"></a>环境准备</h3><p>TrueCrypt 支持以下操作系统：</p>
+<table>
+<thead>
+<tr>
+<th>操作系统</th>
+<th>支持版本</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Windows</td>
+<td>XP &#x2F; Vista &#x2F; 7 &#x2F; 8 &#x2F; 10</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>10.5 Leopard 及以上</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>内核 2.6 及以上</td>
+</tr>
+</tbody></table>
+<p>运行 TrueCrypt 不需要特殊权限，但创建加密卷和系统加密需要管理员权限。建议系统至少具备 512MB 内存，加密操作会占用一定的系统资源。</p>
+<h3 id="获取与安装"><a href="#获取与安装" class="headerlink" title="获取与安装"></a>获取与安装</h3><p>访问 <a href="https://www.truecrypt.org/">TrueCrypt 官方网站</a>下载对应操作系统的安装包。<br><font size=2>注意：<strong>2014 年 TrueCrypt 停止了官方开发，建议从可信渠道下载最终版本 7.1a。</strong></font></p>
+<p>下载完成后运行安装程序。Windows 版本提供典型安装和自定义安装两种模式。典型安装会安装所有组件，推荐大多数用户使用。macOS 和 Linux 版本通过解压缩即可使用，无需复杂安装过程。</p>
+<h3 id="便携模式"><a href="#便携模式" class="headerlink" title="便携模式"></a>便携模式</h3><p>TrueCrypt 支持便携模式（Portable Mode），这意味着你可以在 U 盘中携带加密工具，无需在目标系统上安装。在 U 盘中创建 TrueCrypt 文件夹，放入程序文件，即可在任何支持的系统上运行便携版本。</p>
+<p>便携模式特别适合需要在不同设备上使用加密功能、或是不希望在系统中留下使用痕迹的用户。</p>
+<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><h3 id="加密类型"><a href="#加密类型" class="headerlink" title="加密类型"></a>加密类型</h3><p>TrueCrypt 提供三种主要的加密类型：</p>
+<p>· <strong>文件容器加密</strong>：在文件中创建一个虚拟加密磁盘，文件大小固定，加密后看起来像一个普通文件。这种方式灵活性最高，可以存储在任何位置。</p>
+<p>· <strong>分区加密</strong>：直接加密整个分区，包括 USB 闪存驱动器和硬盘分区。加密后该分区的所有内容都会被自动加密。</p>
+<p>· <strong>系统加密</strong>：加密 Windows 或 Linux 系统所在的整个分区。开机时需要输入密码才能启动系统（pre-boot authentication），提供最高级别的数据保护。</p>
+<h3 id="加密算法"><a href="#加密算法" class="headerlink" title="加密算法"></a>加密算法</h3><p>TrueCrypt 支持多种工业标准加密算法：</p>
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>密钥长度</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AES</td>
+<td>256 位</td>
+<td>美国政府标准，最广泛使用的算法</td>
+</tr>
+<tr>
+<td>Serpent</td>
+<td>256 位</td>
+<td>第二届 AES 候选算法，极高安全</td>
+</tr>
+<tr>
+<td>Twofish</td>
+<td>256 位</td>
+<td>AES 的有力竞争者</td>
+</tr>
+<tr>
+<td>AES-Twofish</td>
+<td>256 位</td>
+<td>级联加密，更高安全性</td>
+</tr>
+<tr>
+<td>AES-Twofish-Serpent</td>
+<td>256 位</td>
+<td>三重级联，最高级别安全</td>
+</tr>
+</tbody></table>
+<p>用户可以根据安全性需求和性能要求选择合适的算法。级联算法虽然更安全，但会带来额外的性能开销。</p>
+<h3 id="哈希算法"><a href="#哈希算法" class="headerlink" title="哈希算法"></a>哈希算法</h3><p>TrueCrypt 使用哈希算法进行密钥派生，支持 RIPEMD-160、SHA-512 和 Whirlpool 三种算法。密钥派生函数（PBKDF2）会使用这些哈希算法对你的密码进行数万次迭代计算，生成最终的加密密钥。</p>
+<h3 id="隐藏卷"><a href="#隐藏卷" class="headerlink" title="隐藏卷"></a>隐藏卷</h3><p>隐藏卷（Hidden Volume）是 TrueCrypt 最强大的特性之一。它允许你在一个加密卷内部创建另一个完全隐藏的加密卷。</p>
+<p>外层卷使用一个密码打开，显示的是外层卷的内容。当你使用另一个密码时，系统会识别出隐藏卷的存在，显示隐藏卷的内容。从外部观察，两个密码都能”成功”打开加密卷，无法判断是否存在隐藏卷。</p>
+<p>隐藏卷的创建位置在外层卷的空闲空间中。这意味着即使有人胁迫你交出密码，他们也只能看到外层数据，隐藏卷中的敏感信息得以保全。</p>
+<h3 id="隐藏操作系统"><a href="#隐藏操作系统" class="headerlink" title="隐藏操作系统"></a>隐藏操作系统</h3><p>隐藏操作系统（Hidden Operating System）更进一步，允许你在加密分区中隐藏一个完整的操作系统。</p>
+<p>开机时，你可以选择启动真实的操作系统（外层）或隐藏的操作系统。两者都可以正常使用，互不干扰。即使专业人士对你的硬盘进行分析，也难以发现隐藏操作系统的存在。</p>
+<p>要实现隐藏操作系统，需要在一个加密分区中创建两个操作系统。日常使用外层操作系统，隐藏操作系统只在必要时使用。</p>
+<h3 id="硬件加速"><a href="#硬件加速" class="headerlink" title="硬件加速"></a>硬件加速</h3><p>TrueCrypt 支持基于处理器的硬件加速功能。现代 CPU 通常内置 AES-NI 指令集，TrueCrypt 可以利用这些指令大幅提升加密解密速度。</p>
+<p>在设置菜单中可以启用或禁用硬件加速。启用后，加密读写速度可以接近硬盘的理论带宽，加密操作几乎不会带来明显的性能损失。</p>
+<h3 id="密钥文件"><a href="#密钥文件" class="headerlink" title="密钥文件"></a>密钥文件</h3><p>除了密码认证，TrueCrypt 还支持密钥文件（Keyfiles）增强安全性。密钥文件可以是任何文件：图片、文档、音乐，甚至是随机生成的文件。</p>
+<p>使用密钥文件后，解密加密卷需要同时提供正确密码和正确的密钥文件。这大大增加了暴力破解的难度，即使密码被破解，没有密钥文件也无法访问数据。</p>
+<p>可以设置多个密钥文件，系统会按顺序尝试每个密钥文件。你可以将密钥文件存储在不同的位置，甚至存储在 U 盘或智能卡中。</p>
+<h3 id="可信平台模块（TPM）"><a href="#可信平台模块（TPM）" class="headerlink" title="可信平台模块（TPM）"></a>可信平台模块（TPM）</h3><p>在支持的系统中，TrueCrypt 可以与 TPM（可信平台模块）芯片集成。系统启动时，TPM 会验证引导加载程序的完整性，确保系统未被篡改后才释放加密密钥。</p>
+<p>这种机制可以防止冷启动攻击（cold boot attack）等物理攻击方式。即使攻击者获取了你的计算机，在 TPM 验证通过之前也无法访问加密数据。</p>
+<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="保护敏感文件"><a href="#保护敏感文件" class="headerlink" title="保护敏感文件"></a>保护敏感文件</h3><p>个人用户最常见的用途是保护敏感文件。你可以创建一个加密文件容器，将重要文档、财务数据、隐私照片等放入其中。加密后，这些文件以乱码形式存储，任何没有密码的人都无法读取。</p>
+<p>加密卷可以存储在任何位置：硬盘、U 盘、云存储服务。即使云存储服务器被攻破或是 U 盘丢失，数据也不会泄露。</p>
+<h3 id="移动设备加密"><a href="#移动设备加密" class="headerlink" title="移动设备加密"></a>移动设备加密</h3><p>对于经常携带笔记本电脑或 U 盘的用户，加密移动设备是保护数据的基本措施。如果设备丢失或被盗，加密可以确保数据不会落入他人之手。</p>
+<p>TrueCrypt 支持全磁盘加密，加密后整个设备的所有数据都会被保护。系统加密可以确保即使硬盘被取出安装到其他设备上，也无法读取任何数据。</p>
+<h3 id="企业数据保护"><a href="#企业数据保护" class="headerlink" title="企业数据保护"></a>企业数据保护</h3><p>企业在数据安全方面面临更严格的合规要求。TrueCrypt 可以用于保护企业敏感数据，确保客户信息、财务数据、知识产权等不会被未授权访问。</p>
+<p>通过密钥文件和企业管理工具，可以实现集中化的密钥管理，平衡安全性和便利性。</p>
+<h3 id="可否认数据保护"><a href="#可否认数据保护" class="headerlink" title="可否认数据保护"></a>可否认数据保护</h3><p>在某些情况下，可否认性是刚性需求。TrueCrypt 的隐藏卷功能可以确保即使在法律胁迫下也能保护特定数据的隐私。</p>
+<p>记者、研究人员、活动家等群体可以使用隐藏操作系统保护敏感信息，即使设备被扣押检查，隐藏数据的存在也不会被发现。</p>
+<h2 id="常用操作参考"><a href="#常用操作参考" class="headerlink" title="常用操作参考"></a>常用操作参考</h2><h3 id="创建加密卷"><a href="#创建加密卷" class="headerlink" title="创建加密卷"></a>创建加密卷</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 步骤</span></span><br><span class="line">1. 点击<span class="string">&quot;创建加密卷&quot;</span></span><br><span class="line">2. 选择<span class="string">&quot;创建文件容器&quot;</span>（或分区加密）</span><br><span class="line">3. 选择<span class="string">&quot;标准加密卷&quot;</span></span><br><span class="line">4. 指定加密卷文件位置和大小</span><br><span class="line">5. 选择加密算法（推荐 AES）</span><br><span class="line">6. 设置密码（建议 20 位以上）</span><br><span class="line">7. 选择文件系统类型</span><br><span class="line">8. 随机移动鼠标生成密钥</span><br><span class="line">9. 点击<span class="string">&quot;格式化&quot;</span>完成创建</span><br></pre></td></tr></table></figure>
 
-<p>如果命令返回版本号信息，说明 Java 已就绪。若未安装，可以从 <a href="https://www.oracle.com/cn/">Oracle 官网</a>或使用 <a href="https://openjdk.org/">OpenJDK</a> 等开源实现进行安装。</p>
-<h3 id="获取-Stegsolve"><a href="#获取-Stegsolve" class="headerlink" title="获取 Stegsolve"></a>获取 Stegsolve</h3><blockquote>
-<p><strong>官方地址已失效（2026-12 确认）</strong><br>原作者已关闭站点，页面原文是：<br><em>“Sadly I have now taken the site offline. There are more hacking attempts, LLM queries and bots than actual users. The code is 25 years old. Sorry.”</em><br>原来的 <code>http://www.caesum.com/handbook/Stegsolve.jar</code> 已经无法下载，不要再从那里取文件。</p>
-</blockquote>
-<p>目前可用的是下面这个镜像：</p>
+<h3 id="挂载加密卷"><a href="#挂载加密卷" class="headerlink" title="挂载加密卷"></a>挂载加密卷</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 步骤</span></span><br><span class="line">1. 在主界面选择未使用的驱动器盘符</span><br><span class="line">2. 点击<span class="string">&quot;加载文件&quot;</span>或<span class="string">&quot;加载分区&quot;</span></span><br><span class="line">3. 输入密码（如使用密钥文件也需选择）</span><br><span class="line">4. 加密卷将被挂载为新驱动器</span><br><span class="line">5. 使用完毕后点击<span class="string">&quot;卸载&quot;</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="修改密码"><a href="#修改密码" class="headerlink" title="修改密码"></a>修改密码</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 步骤</span></span><br><span class="line">1. 选中需要修改的加密卷</span><br><span class="line">2. 选择<span class="string">&quot;卷&quot;</span> -&gt; <span class="string">&quot;更改密码&quot;</span></span><br><span class="line">3. 输入当前密码</span><br><span class="line">4. 输入新密码（可同时更改外层和隐藏卷密码）</span><br><span class="line">5. 确认修改</span><br></pre></td></tr></table></figure>
+
+<h3 id="创建隐藏卷"><a href="#创建隐藏卷" class="headerlink" title="创建隐藏卷"></a>创建隐藏卷</h3><figure class="highlight bash"><table><tr><td class="code"><pre><span class="line"><span class="comment"># 步骤</span></span><br><span class="line">1. 在已存在的加密卷中</span><br><span class="line">2. 选择<span class="string">&quot;卷&quot;</span> -&gt; <span class="string">&quot;创建隐藏卷&quot;</span></span><br><span class="line">3. 按向导设置隐藏卷大小</span><br><span class="line">4. 设置隐藏卷密码（与外层密码不同）</span><br><span class="line">5. 选择文件系统并格式化</span><br></pre></td></tr></table></figure>
+
+<h2 id="安全考虑"><a href="#安全考虑" class="headerlink" title="安全考虑"></a>安全考虑</h2><h3 id="密码强度"><a href="#密码强度" class="headerlink" title="密码强度"></a>密码强度</h3><p>TrueCrypt 的安全性建立在密码强度之上。建议使用至少 20 位的随机密码，包含大小写字母、数字和特殊字符。短密码容易被暴力破解，即使使用强大的加密算法也无法弥补弱密码的问题。</p>
+<h3 id="数据泄露风险"><a href="#数据泄露风险" class="headerlink" title="数据泄露风险"></a>数据泄露风险</h3><p>即使使用 TrueCrypt 加密，某些操作仍可能导致数据泄露：</p>
+<p>操作系统会在页面文件（pagefile）和休眠文件（hiberfil）中保存明文数据。TrueCrypt 提供选项在关机时清除这些文件。</p>
+<p>内存转储（memory dump）可能包含加密数据的明文。关闭计算机前的内存内容可能被提取。</p>
+<p>加密卷文件名本身可能泄露信息。避免使用明显表明敏感内容的文件名。</p>
+<h3 id="物理安全"><a href="#物理安全" class="headerlink" title="物理安全"></a>物理安全</h3><p>TrueCrypt 无法防止物理攻击。如果攻击者可以在你的计算机上安装键盘记录器或恶意软件，任何密码都无济于事。保持计算机的物理安全和使用可信的安全软件同样重要。</p>
+<h2 id="替代方案"><a href="#替代方案" class="headerlink" title="替代方案"></a>替代方案</h2><p>TrueCrypt 项目已于 2014 年停止开发，但其代码库被 VeraCrypt 项目继承。VeraCrypt 在 TrueCrypt 基础上进行了众多安全改进，修复了已知的漏洞，并持续更新支持新系统。</p>
+<p>其他流行的磁盘加密工具包括：</p>
 <ul>
-<li>GitHub：<a href="https://github.com/Doglists/CTF_Tools/tree/main/Stegsolve">Stegsolve</a></li>
+<li><strong>VeraCrypt</strong>：TrueCrypt 的直接继承者，兼容 TrueCrypt 加密卷</li>
+<li><strong>BitLocker</strong>：Windows 内置的全磁盘加密解决方案</li>
+<li><strong>FileVault</strong>：macOS 内置的磁盘加密功能</li>
+<li><strong>LUKS</strong>：Linux 平台的标准磁盘加密框架</li>
 </ul>
-<p>下载完成后，将文件保存到任意目录即可。建议在同级目录下创建一个专门的文件夹，用于存放 Stegsolve 以及后续分析过程中可能产生的临时文件。</p>
-<h3 id="启动工具"><a href="#启动工具" class="headerlink" title="启动工具"></a>启动工具</h3><p>运行 Stegsolve 非常简单。在命令行中切换到文件所在目录，然后执行以下命令：</p>
-<figure class="highlight bash"><table><tr><td class="code"><pre><span class="line">java -jar Stegsolve.jar</span><br></pre></td></tr></table></figure>
-
-<p>启动成功后，你将看到一个图形化界面，主要包含菜单栏和图像显示区域。界面上方是菜单栏，包括 File、Analyse、Options 三个主要菜单，其中 Analyse 菜单包含了 Stegsolve 的核心分析功能。</p>
-<p>也能直接双击stegsolve.jar打开</p>
-<h2 id="核心功能详解"><a href="#核心功能详解" class="headerlink" title="核心功能详解"></a>核心功能详解</h2><p>Stegsolve 的分析功能主要集中在 Analyse 菜单中，下面详细介绍各个功能的用途和原理。</p>
-<h3 id="File-Format（文件格式分析）"><a href="#File-Format（文件格式分析）" class="headerlink" title="File Format（文件格式分析）"></a>File Format（文件格式分析）</h3><p>File Format 功能用于查看图像文件的元数据和格式信息。当你打开一张图片后，点击 Analyse → File Format，工具会解析并显示图片的文件头信息、尺寸、颜色深度、压缩方式等详细参数。</p>
-<p>在 CTF 题目中，有时 flag 或其他秘密信息会被巧妙地嵌入到图片的文件头或元数据区域。通过 File Format 功能，你可以直观地查看这些隐藏信息，避免遗漏任何解题线索。</p>
-<h3 id="Data-Extract（数据提取）"><a href="#Data-Extract（数据提取）" class="headerlink" title="Data Extract（数据提取）"></a>Data Extract（数据提取）</h3><p>Data Extract 是 Stegsolve 最强大且使用频率最高的功能，专门用于从图像中提取被隐藏的数据。这个功能支持多种提取模式，能够应对不同类型的隐写技术。</p>
-<p>点击 Analyse → Data Extract，会弹出一个详细的配置窗口，包含以下关键选项：</p>
-<h4 id="通道选择（RGBA-Channels）"><a href="#通道选择（RGBA-Channels）" class="headerlink" title="通道选择（RGBA Channels）"></a>通道选择（RGBA Channels）</h4><p>数字图像通常由红（Red）、绿（Green）、蓝（Blue）三个颜色通道组成，必要时还包括透明度（Alpha）通道。不同通道的组合决定了图像的最终颜色。在隐写术中，秘密信息可能被隐藏在任意一个或多个通道中。</p>
-<p>Data Extract 允许你单独或组合选择要分析的通道。例如，你可以只提取红色通道的数据，或者同时提取 RGB 三个通道的组合数据。</p>
-<h4 id="位平面（Bit-Planes）"><a href="#位平面（Bit-Planes）" class="headerlink" title="位平面（Bit Planes）"></a>位平面（Bit Planes）</h4><p>计算机中的每一个像素颜色值都是由若干个比特（bits）表示的。以 8 位灰度图像为例，每个像素的值范围是 0-255，用二进制表示需要 8 个比特。这 8 个比特就构成了 8 个位平面，其中第 0 位是最低有效位（LSB，Least Significant Bit），第 7 位是最高有效位（MSB，Most Significant Bit）。</p>
-<p>Stegsolve 允许你选择提取哪个位平面的数据。在 CTF 题目中，最常见的是 LSB 隐写，即秘密信息被隐藏在最低有效位中。由于 LSB 对图像视觉效果的影响微乎其微，肉眼完全无法分辨原图和含密图的差异。</p>
-<h4 id="位顺序（Bit-Order）"><a href="#位顺序（Bit-Order）" class="headerlink" title="位顺序（Bit Order）"></a>位顺序（Bit Order）</h4><p>位顺序决定了数据在各个比特位中的存储方式。MSB模式从最高位开始读取数据，而 LSB（Least Significant Bit First）模式则从最低位开始。不同的隐写工具可能采用不同的位顺序，需要根据实际情况尝试。</p>
-<h4 id="位平面顺序（Bit-Plane-Order）"><a href="#位平面顺序（Bit-Plane-Order）" class="headerlink" title="位平面顺序（Bit Plane Order）"></a>位平面顺序（Bit Plane Order）</h4><p>对于彩色图像，位平面的排列顺序也很重要。常见的顺序包括 RGB（红-绿-蓝）、BGR（蓝-绿-红）等。如果顺序设置错误，提取出来的数据将是乱码。</p>
-<h4 id="额外字节（Extra-By）"><a href="#额外字节（Extra-By）" class="headerlink" title="额外字节（Extra By）"></a>额外字节（Extra By）</h4><p>这个选项用于处理某些特殊的隐写方式，有时数据不是从每个字节的第 0 位开始存储的，而是可能跳过若干位。Extra By 参数可以帮助你调整提取的起始位置。</p>
-<p>完成所有参数设置后，点击 Preview 可以预览提取结果，点击 Save 将数据保存到文件中。如果隐藏的是文本信息，通常可以直接在预览窗口中看到内容；如果是二进制文件，则需要保存后进一步分析。</p>
-<h3 id="Steregram-Solve（立体图案分析）"><a href="#Steregram-Solve（立体图案分析）" class="headerlink" title="Steregram Solve（立体图案分析）"></a>Steregram Solve（立体图案分析）</h3><p>Steregram Solve 功能主要用于处理一种特殊的隐写技术，即通过水平偏移来隐藏信息。这种技术的原理是将同一张图片或不同的图片以特定的水平偏移量叠加，通过视觉叠加效应呈现出隐藏的内容。</p>
-<p>在 Stegsolve 中，你可以设置不同的水平偏移值，然后实时预览叠加效果。配合 “Go to steregram solve” 按钮，还可以逐步调整偏移量直到找到隐藏内容。这个功能在处理某些特殊的 CTF 隐写题目时非常有用。</p>
-<h3 id="Frame-Browser（帧浏览器）"><a href="#Frame-Browser（帧浏览器）" class="headerlink" title="Frame Browser（帧浏览器）"></a>Frame Browser（帧浏览器）</h3><p>Frame Browser 功能专门用于分析动态图像，特别是 GIF 格式的动画图片。GIF 动画实际上是由多帧静态图像连续播放而成的，每一帧都可能包含隐藏信息。</p>
-<p>点击 Analyse → Frame Browser，Stegsolve 会将 GIF 动画分解为独立的帧并显示在界面中。你可以逐帧查看，逐一分析，不放过任何可能隐藏信息的细节。在 CTF 竞赛中，flag 或重要线索有时会被分散隐藏在动画的不同帧中。</p>
-<h3 id="Image-Combiner（图像合成）"><a href="#Image-Combiner（图像合成）" class="headerlink" title="Image Combiner（图像合成）"></a>Image Combiner（图像合成）</h3><p>Image Combiner 功能允许你对多张图片进行组合运算，从而发现隐藏信息。Stegsolve 支持多种图像组合模式：</p>
-<ul>
-<li><strong>XOR（异或）</strong>：将两张图片对应像素进行异或运算</li>
-<li><strong>ADD（加法）</strong>：将两张图片对应像素的值相加</li>
-<li><strong>SUB（减法）</strong>：将两张图片对应像素的值相减</li>
-<li><strong>AND（与）</strong>：将两张图片对应像素进行与运算</li>
-<li><strong>OR（或）</strong>：将两张图片对应像素进行或运算</li>
-</ul>
-<p>在 CTF 题目中，有时主办方会提供两张看似相同的图片，通过 Image Combiner 对它们进行运算处理，往往能揭示出隐藏的第三张图片或秘密信息。</p>
-<h2 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h2><h3 id="LSB-隐写数据提取"><a href="#LSB-隐写数据提取" class="headerlink" title="LSB 隐写数据提取"></a>LSB 隐写数据提取</h3><p>LSB（最低有效位）隐写是最基础也是最常见的图像隐写方式。其原理是将秘密信息的每个比特替换为图像像素值的最低位。由于改变最低一位对颜色值的影响微乎其微（对于 0-255 的颜色值，只改变 1），人眼完全无法察觉图片的变化。</p>
-<p>使用 Stegsolve 提取 LSB 隐藏数据的标准操作流程如下：</p>
-<ol>
-<li>点击 File → Open 加载目标图片</li>
-<li>点击 Analyse → Data Extract 打开数据提取窗口</li>
-<li>在通道选择区域选择 RGB</li>
-<li>位平面选择 0（即 LSB）</li>
-<li>位顺序选择 LSB First</li>
-<li>点击 Preview 查看提取结果</li>
-</ol>
-<p>如果 Preview 窗口中显示乱码或无明显内容，可以尝试切换位顺序（如改为 MSB First）或调整位平面（如尝试位平面 1 或 2）。有些隐写工具可能将数据隐藏在次低位而非最低位。</p>
-<h3 id="图像元数据分析"><a href="#图像元数据分析" class="headerlink" title="图像元数据分析"></a>图像元数据分析</h3><p>除了像素数据，图像文件中还存储着丰富的元数据信息，包括拍摄设备、拍摄时间、GPS 坐标、图像处理软件等。这些信息以 EXIF、IPTC 或 XMP 格式存储在文件头部区域。</p>
-<p>通过 File Format 功能，你可以查看图像的完整元数据。在某些 CTF 题目中，flag 会被直接嵌入到这些元数据字段中，例如图片说明（Image Description）或注释（Comment）字段。传统的隐写分析工具可能只关注像素数据而忽略元数据，因此这个功能值得重视。</p>
-<h3 id="GIF-动画帧分析"><a href="#GIF-动画帧分析" class="headerlink" title="GIF 动画帧分析"></a>GIF 动画帧分析</h3><p>GIF 动画由多个帧组成，每一帧都是一幅完整的静态图像。在 CTF 竞赛中，题目设计者可能会将完整的信息分散到多个帧中。例如，第一帧显示 “flag{“，第二帧显示 “some”，第三帧显示 “text}”，只有将所有帧组合起来才能得到完整的 flag。</p>
-<p>Frame Browser 功能让你能够系统地检查每一帧的内容。除此之外，GIF 动画中可能存在”隐藏帧”，即某些帧存在时间极短或在视觉上几乎透明，需要仔细分析才能发现。</p>
-<h3 id="多图组合分析"><a href="#多图组合分析" class="headerlink" title="多图组合分析"></a>多图组合分析</h3><p>有时 CTF 题目会提供两张看起来完全不同的图片，要求选手通过特定的组合方式揭示隐藏信息。这种题目通常会暗示使用的组合方式，例如”XOR”、”叠加”等关键词。</p>
-<p>操作步骤如下：</p>
-<ol>
-<li>点击 File → Open 加载第一张图片</li>
-<li>点击 Analyse → Image Combiner</li>
-<li>在弹出的窗口中点击第二张图片的浏览按钮，加载第二张图片</li>
-<li>选择组合模式（如 XOR、ADD 等）</li>
-<li>点击运算按钮查看结果</li>
-</ol>
-<p>如果第一次尝试未能得到有意义的结果，可以尝试不同的组合模式，直到找到隐藏内容。</p>
-<h2 id="例题"><a href="#例题" class="headerlink" title="例题"></a>例题</h2><p> [IceCTF 2016] [Stega 100 – Pretty Pixels] Write Up<br>题目名称：Pretty Pixels<br>题目描述：Don’t get me wrong, I love pretty colors as much as the next guy…but what does it mean? <a href="https://github.com/Doglists/CTF_Tools/raw/main/Stegsolve/pretty.png">pretty_pixels.png</a><br>Flag:IceCTF{puT_Th4t_1n_yoUr_cOlOrin9_Book_4nD_5moKe_1T}</p>
-<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>Stegsolve 作为一款经典的图像隐写分析工具，凭借其直观的图形界面和丰富的分析功能，成为了 CTF 选手和安全研究人员的必备工具。它涵盖了从基础的 LSB 提取到复杂的图像组合运算等各类分析场景，能够应对大多数图像隐写类题目。</p>
-<p>学习使用 Stegsolve 的关键在于理解其各项参数的实际含义，特别是通道、位平面、位顺序等概念。只有掌握了这些基础知识，才能在面对不同类型的隐写题目时灵活配置参数，成功提取出隐藏的秘密信息。</p>
+<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>TrueCrypt 作为开源磁盘加密软件的先驱，其设计理念和技术实现影响深远。它首创的隐藏卷和隐藏操作系统概念，为数据隐私保护提供了独特的解决方案。虽然项目已停止开发，但其思想在 VeraCrypt 等继承者中得到了延续。</p>
+<p>学习 TrueCrypt 的关键在于理解加密的基本原理和正确使用方式。正确的加密实践可以有效保护数据，但任何技术都不是万能的——保持警惕、养成良好的安全习惯，才能真正保障我们的数字资产安全。</p>
 ]]></content>
       <tags>
         <tag>网络安全</tag>
         <tag>CTF</tag>
       </tags>
+  </entry>
+  <entry>
+    <title>无意义</title>
+    <url>/2026/02/27/ReadMe/</url>
+    <content><![CDATA[<p>这是Doglists,一名网安专业的CTF业余新手爱好者(菜的一批)，我在同学<a href="https://frozenyears.github.io/">FrozenYears</a>的帮助下搭建了这个博客,会 （<strong><del>懒</del></strong>） 不定期地更新一些CTF解题过程。请多多指教！</p>
+]]></content>
   </entry>
 </search>
